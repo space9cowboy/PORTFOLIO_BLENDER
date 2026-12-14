@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A00 · Socle du pipeline Blender (2026-12-14)
+
+- **Résumé** : conventions des assets 3D, librairie Python commune et scène d'essai. La chaîne script → `.blend` → aperçu PNG → `.glb` avec extras est prouvée de bout en bout. Aucun code web, aucune dépendance dans le dépôt.
+- **Fichiers créés** : `assets-3d/CONVENTIONS.md`, `assets-3d/JOURNAL.md`, `assets-3d/scripts/a00_socle.py`, six modules dans `assets-3d/scripts/lib/`, `assets-3d/apercus/a00.png`, `assets-3d/export/a00.glb`, `docs/rapports/A00.md`.
+- **Fichiers modifiés** : `assets-3d/README.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A00.md](rapports/A00.md)
+
 ## P00 · Socle de documentation (2026-12-14)
 
 - **Résumé** : mise en place des conventions, du journal, du suivi des écarts au modèle, du format des rapports, des consignes pour Claude Code et de l'arborescence des assets 3D. Aucun code, aucune dépendance.

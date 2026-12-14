@@ -1,0 +1,77 @@
+# Conventions des assets 3D
+
+Règles propres aux assets du « Studio », en complément de [docs/CONVENTIONS_APP.md](../docs/CONVENTIONS_APP.md). On ne change jamais le numéro d'une règle : une règle abandonnée est barrée et remplacée par une nouvelle, ajoutée à la suite.
+
+## Règles de production
+
+1. **Palette** : la table ci-dessous est la source unique, recopiée dans `scripts/lib/palette.py`. Les scripts ne contiennent aucune autre couleur en dur. Les valeurs sont en sRGB (hexadécimal) ; la librairie les convertit en linéaire pour Blender.
+
+   | Clé | Rôle | Hex |
+   | --- | --- | --- |
+   | mur_lumiere | Murs, côté lumière | #E9D3BF |
+   | mur_ombre | Murs, côté ombre | #C8A68C |
+   | parquet | Sol, parquet clair | #D69A63 |
+   | brique | Pilier en briques | #6B3A2A |
+   | brique_joint | Joints de briques | #4A2A20 |
+   | blanc_meuble | Bureau, caisson | #F1ECE4 |
+   | noyer | Étagères, bibliothèques | #5E3F2D |
+   | tapis | Tapis | #E8D8C3 |
+   | chaise | Chaise ergonomique | #DAD6CF |
+   | chrome | Métal, piètement | #B8BCC0 |
+   | accent | Vases, lampe champignon | #D4562B |
+   | plante | Plantes | #6E8A48 |
+   | fenetre | Fenêtre éclairée | #FFF0D2 |
+   | led | Lumière LED et lampe | #FFB45C |
+   | fond | Fond et sol réfléchissant | #B7BDB2 |
+   | neon | Néon (nuit) | #4FD1C5 |
+   | ecran | Écran éteint | #1E2126 |
+
+2. **Matériaux** : un matériau Principled BSDF par clé de palette, nommé `mat_<clé>`, partagé entre les objets (pas de copie `.001`). Rugosité par défaut 0,6 ; `chrome` a un métallique de 1,0 et une rugosité de 0,25 ; `fenetre`, `led`, `neon` et `ecran` peuvent recevoir une émission. Pas de texture image avant le bake (A14).
+3. **Préfixes d'objets** :
+   - `sol_`, `mur_` : structure ;
+   - `mob_` : mobilier ;
+   - `obj_` : objet cliquable, porte `pf_section` ;
+   - `deco_` : décor sans interaction ;
+   - `cam_` : objet vide, point de caméra ;
+   - `lum_` : lumière, jamais exportée ;
+   - `test_` : scène d'essai d'A00 seulement.
+4. **Collections** : PIECE, MOBILIER, OBJETS, DECOR et CAMERAS sont exportées ; LUMIERES et APERCU ne le sont jamais. Chaque étape Axx range ses objets dans une sous-collection à son nom (par exemple `A03_BUREAU_CHAISE` dans MOBILIER) et ne supprime que celle-là.
+5. **Extras** :
+   - `pf_section` (texte : about, skills, experience, projects, education, cv, music, tennis, basket, drawing, contact, lamp) sur l'objet racine cliquable ;
+   - `pf_anim` (texte : tiroir, pivot, rotation, rebond, balance) sur un objet animé, avec son origine sur le pivot ;
+   - `pf_asset` (texte : identifiant de l'étape, par exemple `A03`) sur chaque objet exporté.
+6. **Biseaux** : arêtes vives interdites sur les meubles ; modificateur Bevel (largeur de 0,005 à 0,02 m selon la taille, 2 segments au plus), appliqué à l'export.
+7. **UV de bake** : chaque maillage exporté reçoit une deuxième carte UV nommée `uv_bake`, sans chevauchement (Smart UV Project, marge 0,02), en plus de `UVMap`. Le bake lui-même est fait en A14.
+8. **Budgets de triangles par étape** (dépassement = ERREUR dans la console, et le script échoue) :
+
+   | Étape | Budget |
+   | --- | --- |
+   | A01 | 6 000 |
+   | A02 | 8 000 |
+   | A03 | 20 000 |
+   | A04 | 12 000 |
+   | A05 | 6 000 |
+   | A06 | 3 000 |
+   | A07 | 4 000 |
+   | A08 | 18 000 |
+   | A09 | 10 000 |
+   | A10 | 15 000 |
+   | A11 | 15 000 |
+   | A12 | 25 000 |
+   | A13 | 2 000 |
+   | Réserve | 6 000 |
+   | **Total** | **150 000** |
+
+9. **Aperçu** : chaque étape rend `assets-3d/apercus/<axx>.png`, 1600 × 1200, caméra orthographique en vue isométrique (rotation X 54,7356°, Y 0°, Z 45°, placée du côté x > 3,6, y < 0, cadrée sur la pièce entière ou sur l'asset), éclairage de la collection APERCU : un soleil chaud (#FFD9A8, venant de la droite, côté fenêtre) et un ciel de monde #B7BDB2. Moteur EEVEE, 16 échantillons.
+10. **Export** : `assets-3d/export/<axx>.glb` pour une étape d'essai ; la pièce entière sera `room.glb` (assemblage décidé plus tard). Contrôle par `npx @gltf-transform/cli inspect`, sortie collée dans le rapport. Optimisation (Meshopt, KTX2) en A14 seulement, en vérifiant que les objets animés gardent leur origine (la compression Meshopt peut déplacer les origines).
+
+## Décisions de base
+
+11. **Scripts seulement** : les assets sont produits uniquement par des scripts Python (bpy), lancés sans fenêtre avec la commande de [README.md](README.md). Si le `.blend` n'existe pas, le script le crée et le sauvegarde. Rien ne se modifie à la main dans un `.blend`. Aucun add-on tiers.
+12. **Idempotence** : chaque script supprime puis reconstruit seulement ses propres collections ; le relancer donne le même résultat, sans doublon. Tout aléatoire a une graine fixe. Les scripts importent `scripts/lib` en ajoutant son dossier au `sys.path` à partir de `__file__`.
+13. **Unités et axes** : 1 unité = 1 m ; Z vers le haut dans Blender ; export glTF en +Y vers le haut. Origine d'un objet au sol, au centre de sa base, sauf objet animé (origine sur son pivot).
+14. **Noms** : objets en snake_case sans accents ; collections en MAJUSCULES.
+15. **Fichiers exportés** : glTF binaire (`.glb`), modificateurs appliqués, propriétés personnalisées (extras) exportées, sans caméras ni lumières, limité aux collections voulues. Les `.blend` ne sont pas versionnés ; les `.glb` (`export/`) et les aperçus PNG (`apercus/`) le sont.
+16. **Lecture par le site** : `pf_section` repère un objet cliquable ; des objets vides `cam_<section>` donnent les points de caméra. Aucun nom d'objet n'est codé en dur dans le site.
+17. **Pièce** : 3,6 m × 3,6 m, hauteur 2,6 m, dalle de sol de 0,12 m. Deux murs seulement : le mur gauche le long de l'axe Y en x = 0, le mur droit le long de l'axe X en y = 3,6. La surface utile va de (0, 0) à (3,6, 3,6), dessus à z = 0. Les faces intérieures des murs sont en x = 0 et y = 3,6, et leur épaisseur (0,1 m) est à l'extérieur. La dalle passe sous les murs : elle va de (−0,1, 0) à (3,6, 3,7). Vue en 3/4 depuis le coin avant (caméra du côté x > 3,6, y < 0).
+18. **Budgets de la pièce** : 150 000 triangles au plus pour toute la pièce ; `room.glb` final de 5 Mo au plus après optimisation ; moins de 100 appels de dessin.

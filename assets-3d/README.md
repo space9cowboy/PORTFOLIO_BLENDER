@@ -1,3 +1,47 @@
+# Assets 3D
+
 Ce dossier contient les assets 3D du portfolio : scripts, exports `.glb` et aperçus PNG.
 Les assets sont produits uniquement par des scripts Python (bpy), jamais à la main.
-`CONVENTIONS.md` et `JOURNAL.md` seront créés par l'étape A00.
+
+## Contenu
+
+- [CONVENTIONS.md](CONVENTIONS.md) : règles propres aux assets (palette, matériaux, noms, collections, extras, budgets, aperçu, export). À lire avant d'écrire un script.
+- [JOURNAL.md](JOURNAL.md) : une entrée par étape Axx, la plus récente en haut.
+- `scripts/` : un script par étape (`aXX_nom.py`).
+- `scripts/lib/` : librairie commune.
+  - `palette.py` : couleurs et conversion sRGB vers linéaire ;
+  - `materiaux.py` : un matériau partagé par clé de palette ;
+  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ;
+  - `apercu.py` : rendu de l'aperçu PNG ;
+  - `export.py` : export `.glb` ;
+  - `lire_glb.py` : contrôle d'un `.glb` sans Blender.
+- `export/` et `apercus/` : résultats versionnés.
+- `blend/` : fichiers Blender, non versionnés, recréés par les scripts.
+
+## Lancer un script
+
+Toutes les commandes se lancent depuis la racine du dépôt. `BLENDER_BIN` donne le chemin de Blender 5.3.1.
+
+**Premier lancement** (le `.blend` n'existe pas encore, par exemple après un clone) : sans nom de fichier, car Blender s'arrête avant le script si le fichier demandé est absent. Le script crée le `.blend`.
+
+```bash
+"$BLENDER_BIN" -b --factory-startup --python-exit-code 1 --python assets-3d/scripts/a00_socle.py
+```
+
+**Lancements suivants** :
+
+```bash
+"$BLENDER_BIN" -b assets-3d/blend/a00_socle.blend --factory-startup --python-exit-code 1 --python assets-3d/scripts/a00_socle.py
+```
+
+## Contrôler un export
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a00.glb
+```
+
+Pour la commande suivante, lancer `nvm use` avant :
+
+```bash
+npx @gltf-transform/cli inspect assets-3d/export/a00.glb
+```
