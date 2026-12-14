@@ -1,0 +1,22 @@
+# Secrets : jamais versionnés, seul le modèle sans valeurs l'est
+.env
+.env.*
+!.env.example
+
+# Dépendances et site construit
+node_modules/
+dist/
+
+# Captures d'écran de travail (les rapports, eux, sont versionnés)
+docs/captures/
+
+# Fichiers Blender : recréés par les scripts
+assets-3d/blend/
+
+# Résultats de Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Fichiers système de macOS
+.DS_Store
