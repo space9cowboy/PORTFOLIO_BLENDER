@@ -35,7 +35,7 @@ Règles propres aux assets du « Studio », en complément de [docs/CONVENTIONS_
    - `cam_` : objet vide, point de caméra ;
    - `lum_` : lumière, jamais exportée ;
    - `test_` : scène d'essai d'A00 seulement.
-4. **Collections** : PIECE, MOBILIER, OBJETS, DECOR et CAMERAS sont exportées ; LUMIERES et APERCU ne le sont jamais. Chaque étape Axx range ses objets dans une sous-collection à son nom (par exemple `A03_BUREAU_CHAISE` dans MOBILIER) et ne supprime que celle-là.
+4. **Collections** : PIECE, MOBILIER, OBJETS, DECOR et CAMERAS sont exportées ; LUMIERES et APERCU ne le sont jamais. Chaque étape Axx range ses objets dans une sous-collection à son nom (par exemple `A03_BUREAU_CHAISE` dans MOBILIER) et ne supprime que celle-là. Un nom de collection est unique dans un .blend : la sous-collection d'une étape dans CAMERAS porte le suffixe `_CAMERAS` (par exemple `A06_TABLEAU_BLANC_CAMERAS`).
 5. **Extras** :
    - `pf_section` (texte : about, skills, experience, projects, education, cv, music, tennis, basket, drawing, contact, lamp) sur l'objet racine cliquable ;
    - `pf_anim` (texte : tiroir, pivot, rotation, rebond, balance) sur un objet animé, avec son origine sur le pivot ;

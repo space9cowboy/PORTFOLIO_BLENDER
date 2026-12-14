@@ -1,7 +1,8 @@
 """Contrôle d'un .glb sans Blender : nœuds, extras et boîte englobante d'un objet.
 
-Usage : python3 assets-3d/scripts/lib/lire_glb.py <fichier.glb> [objet]
-L'objet mesuré est `test_dalle` par défaut. Code de sortie 1 si un contrôle échoue.
+Usage : python3 assets-3d/scripts/lib/lire_glb.py <fichier.glb> [noeud] [x y z]
+Le nœud mesuré est `test_dalle` par défaut. Avec x y z (en mètres, Y vertical), sa boîte
+doit avoir ces dimensions, à 0,001 près. Code de sortie 1 si un contrôle échoue.
 """
 
 import json
@@ -12,6 +13,7 @@ import sys
 # Caractères que le chargeur glTF de three.js remplace ou supprime dans les noms.
 CARACTERES_MODIFIES = re.compile(r"[\s\[\].:/]")
 NOM_ATTENDU = re.compile(r"[a-z0-9_]+")
+TOLERANCE = 0.001
 
 
 def lire_json(chemin):
@@ -37,9 +39,18 @@ def boite_englobante(gltf, noeud):
     return mini, maxi
 
 
+def nombre(valeur):
+    """Nombre écrit à la française : 3.7 -> « 3,7 »."""
+    return f"{valeur:g}".replace(".", ",")
+
+
 def main():
+    if len(sys.argv) not in (2, 3, 6):
+        print(__doc__)
+        return 1
     chemin = sys.argv[1]
     cible = sys.argv[2] if len(sys.argv) > 2 else "test_dalle"
+    attendues = [float(v.replace(",", ".")) for v in sys.argv[3:6]]
     gltf = lire_json(chemin)
     noeuds = gltf["nodes"]
     ok = True
@@ -58,14 +69,23 @@ def main():
     print(f"Noms intacts : {'oui' if not suspects else 'NON ' + str(suspects)}")
     ok &= not suspects
 
-    mini, maxi = boite_englobante(gltf, next(n for n in noeuds if n["name"] == cible))
+    noeud = next((n for n in noeuds if n["name"] == cible), None)
+    if noeud is None:
+        print(f"ERREUR : nœud « {cible} » absent de {chemin}")
+        return 1
+    mini, maxi = boite_englobante(gltf, noeud)
     dims = [b - a for a, b in zip(mini, maxi)]
     print(f"Boîte de {cible} :")
     for axe, a, b, d in zip("XYZ", mini, maxi, dims):
         print(f"  {axe} : de {a:.4f} à {b:.4f} (taille {d:.4f})")
 
-    if cible == "test_dalle":
-        conforme = all(abs(d - v) < 0.001 for d, v in zip(dims, (3.7, 0.12, 3.7)))
+    if attendues:
+        conforme = all(abs(d - v) < TOLERANCE for d, v in zip(dims, attendues))
+        texte = " x ".join(nombre(v) for v in attendues)
+        print(f"{cible} {texte} avec Y vertical : {'oui' if conforme else 'NON'}")
+        ok &= conforme
+    elif cible == "test_dalle":
+        conforme = all(abs(d - v) < TOLERANCE for d, v in zip(dims, (3.7, 0.12, 3.7)))
         print(f"Dalle 3,7 x 0,12 x 3,7 avec Y vertical : {'oui' if conforme else 'NON'}")
         ok &= conforme
     return 0 if ok else 1

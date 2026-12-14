@@ -15,8 +15,13 @@ ROTATION_ISO = Euler((radians(54.7356), 0.0, radians(45.0)))
 # pour que celui-ci ne mette pas toute la pièce à l'ombre.
 ORIGINE_SOLEIL = Vector((1.0, -0.45, 0.9))
 FORCE_SOLEIL = 2.8
-FORCE_CIEL = 1.0  # à 1, le fond de l'image a exactement la couleur « fond »
+FORCE_CIEL = 1.0  # à 1, le ciel a exactement la couleur « fond » (le sol de l'aperçu le cache)
 MARGE = 1.08
+# Sol réfléchissant de l'aperçu : grand plan posé sous la dalle de la pièce (règle 17).
+COTE_SOL_FOND = 30.0
+CENTRE_SOL_FOND = (1.8, 1.8, -0.12)
+RUGOSITE_SOL_FOND = 0.15
+SPECULAIRE_SOL_FOND = 1.0  # 0,5 par défaut : le reflet serait à peine visible
 
 
 def _moteur_eevee():
@@ -44,6 +49,25 @@ def _eclairage():
     ciel.inputs["Color"].default_value = (*couleur("fond"), 1.0)
     ciel.inputs["Strength"].default_value = FORCE_CIEL
     bpy.context.scene.world = monde
+
+
+def _sol_fond():
+    """Sol réfléchissant, pour l'aperçu seulement : le site fera le sien en temps réel."""
+    sol = _objet_apercu("apercu_sol_fond", {}, bpy.data.meshes.new)
+    d = COTE_SOL_FOND / 2
+    sol.data.clear_geometry()
+    sol.data.from_pydata([(-d, -d, 0), (d, -d, 0), (d, d, 0), (-d, d, 0)], [], [(0, 1, 2, 3)])
+    sol.location = CENTRE_SOL_FOND
+
+    # Matériau à part : `mat_fond` est partagé avec les assets et reste mat (règle 2).
+    nom = "mat_apercu_sol_fond"
+    mat = bpy.data.materials.get(nom) or bpy.data.materials.new(nom)
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (*couleur("fond"), 1.0)
+    bsdf.inputs["Roughness"].default_value = RUGOSITE_SOL_FOND
+    bsdf.inputs["Specular IOR Level"].default_value = SPECULAIRE_SOL_FOND
+    sol.data.materials.clear()
+    sol.data.materials.append(mat)
 
 
 def _cadrer(camera, objets):
@@ -79,12 +103,17 @@ def apercu(chemin_png, cible):
     scene = bpy.context.scene
 
     _eclairage()
+    _sol_fond()
     camera = _objet_apercu("cam_apercu", {}, bpy.data.cameras.new)
     _cadrer(camera, [o for o in cible.all_objects if o.type == "MESH"])
     scene.camera = camera
 
     scene.render.engine = _moteur_eevee()
     scene.eevee.taa_render_samples = 16
+    # Sans traçage, EEVEE ne montre aucun reflet de la pièce. Il adoucit aussi la
+    # lumière dans la pièce (décision de Loïc en A01).
+    scene.eevee.use_raytracing = True
+    scene.eevee.ray_tracing_method = "SCREEN"
     scene.render.resolution_x = LARGEUR
     scene.render.resolution_y = HAUTEUR
     scene.render.resolution_percentage = 100

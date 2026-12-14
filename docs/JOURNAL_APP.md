@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A01 · La pièce (2026-12-14)
+
+- **Résumé** : structure de la pièce (dalle, parquet, deux murs, ouverture de la fenêtre, liseré lumineux), sur laquelle les assets suivants seront posés. Aperçu sur un sol réfléchissant, avec le traçage de rayons d'EEVEE.
+- **Fichiers créés** : `assets-3d/scripts/a01_piece.py`, `assets-3d/apercus/a01.png`, `assets-3d/export/a01.glb`, `docs/rapports/A01.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 4), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `assets-3d/scripts/lib/apercu.py`, `assets-3d/scripts/lib/lire_glb.py`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A01.md](rapports/A01.md)
+
 ## A00 · Socle du pipeline Blender (2026-12-14)
 
 - **Résumé** : conventions des assets 3D, librairie Python commune et scène d'essai. La chaîne script → `.blend` → aperçu PNG → `.glb` avec extras est prouvée de bout en bout. Aucun code web, aucune dépendance dans le dépôt.

@@ -8,11 +8,13 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
 - [CONVENTIONS.md](CONVENTIONS.md) : règles propres aux assets (palette, matériaux, noms, collections, extras, budgets, aperçu, export). À lire avant d'écrire un script.
 - [JOURNAL.md](JOURNAL.md) : une entrée par étape Axx, la plus récente en haut.
 - `scripts/` : un script par étape (`aXX_nom.py`).
+  - `a00_socle.py` : scène d'essai du pipeline ;
+  - `a01_piece.py` : structure de la pièce (dalle, parquet, murs avec l'ouverture de la fenêtre, liseré).
 - `scripts/lib/` : librairie commune.
   - `palette.py` : couleurs et conversion sRGB vers linéaire ;
   - `materiaux.py` : un matériau partagé par clé de palette ;
   - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ;
-  - `apercu.py` : rendu de l'aperçu PNG ;
+  - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ;
   - `export.py` : export `.glb` ;
   - `lire_glb.py` : contrôle d'un `.glb` sans Blender.
 - `export/` et `apercus/` : résultats versionnés.
@@ -34,10 +36,18 @@ Toutes les commandes se lancent depuis la racine du dépôt. `BLENDER_BIN` donne
 "$BLENDER_BIN" -b assets-3d/blend/a00_socle.blend --factory-startup --python-exit-code 1 --python assets-3d/scripts/a00_socle.py
 ```
 
+Pour une autre étape, remplacer `a00_socle` par le nom de son script, par exemple `a01_piece`, dans les deux chemins.
+
 ## Contrôler un export
+
+`lire_glb.py <fichier.glb> [noeud] [x y z]` affiche les nœuds, leurs extras et la boîte d'un nœud. Avec `x y z` (en mètres, Y vertical), il vérifie ses dimensions à 0,001 près. Sans nœud, il contrôle `test_dalle`, qui n'existe que dans `a00.glb`.
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a00.glb
+```
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a01.glb mur_droit 3.7 2.58 0.1
 ```
 
 Pour la commande suivante, lancer `nvm use` avant :
