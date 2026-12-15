@@ -181,12 +181,19 @@ def triangles(col):
     return total
 
 
-def verifier_budget(col, budget):
-    """Affiche le nombre de triangles et lève une erreur si le budget est dépassé (règle 8)."""
-    n = triangles(col)
-    print(f"Triangles {col.name} : {n} / {budget}")
+def verifier_budget(col, budget, nom=None):
+    """Affiche le nombre de triangles et lève une erreur si le budget est dépassé (règle 8).
+
+    `col` : une collection, ou une liste de collections dont les triangles sont
+    additionnés (depuis A04). `nom` : nom affiché, par défaut celui de la collection
+    (ou les noms de la liste, joints par « + »).
+    """
+    cols = list(col) if isinstance(col, (list, tuple)) else [col]
+    n = sum(triangles(c) for c in cols)
+    nom = nom or " + ".join(c.name for c in cols)
+    print(f"Triangles {nom} : {n} / {budget}")
     if n > budget:
-        raise RuntimeError(f"ERREUR : budget dépassé pour {col.name} ({n} > {budget})")
+        raise RuntimeError(f"ERREUR : budget dépassé pour {nom} ({n} > {budget})")
     return n
 
 
@@ -329,3 +336,97 @@ def doublons():
              bpy.data.worlds)
     return [d.name for bloc in blocs for d in bloc
             if d.name[-4:-3] == "." and d.name[-3:].isdigit()]
+
+
+# --- Ajouts d'A04 -----------------------------------------------------------------
+# `nouveau`, `dans`, `dans_une`, `r6`, `piece` et `pave` reprennent les fonctions
+# d'a03_bureau_chaise.py, qui garde ses copies locales. `assembler` est généralisé :
+# il prend une liste de clés de palette (une par index de matériau) au lieu d'un drapeau
+# « chrome ».
+
+def nouveau():
+    """bmesh vide avec la carte `UVMap`."""
+    bm = bmesh.new()
+    bm.loops.layers.uv.new("UVMap")
+    return bm
+
+
+def dans(p, boite):
+    """Le point `p` est-il strictement dans la boîte ((x0, x1), (y0, y1), (z0, z1)) ?"""
+    return all(a < v < b for v, (a, b) in zip(p, boite))
+
+
+def dans_une(*boites):
+    """Prédicat : le point est dans l'une des boîtes."""
+    return lambda p: any(dans(p, b) for b in boites)
+
+
+def r6(v):
+    """Arrondi au micromètre : mêmes coordonnées à chaque lancement."""
+    return round(v, 6)
+
+
+def piece(grille, pleines, origine, index_mat=0, biseau=0.0, segments=1,
+          cachees=None, sans_biseau=None):
+    """Une pièce taillée à part (cellules pleines d'une grille), à fusionner ensuite.
+
+    `cachees(point)` : vrai dans un volume voisin ; les faces plaquées contre lui sont
+    retirées, et leurs arêtes ne sont pas biseautées. `sans_biseau(point)` : faces gardées
+    dont les arêtes ne sont pas biseautées non plus. Les sommets sont exprimés par rapport
+    à `origine` ; les prédicats reçoivent des points du repère de la pièce.
+    """
+    bm = nouveau()
+    cellules(bm, grille, pleines, origine, index_mat)
+    if biseau:
+        exclues = faces_contre(bm, origine, cachees) if cachees else []
+        if sans_biseau:
+            exclues += faces_contre(bm, origine, sans_biseau)
+        biseauter(bm, biseau, segments, aretes_vives(bm, exclues))
+    if cachees:
+        retirer(bm, faces_contre(bm, origine, cachees))
+    return bm
+
+
+def pave(boite, origine, **options):
+    """Une boîte pleine ((x0, x1), (y0, y1), (z0, z1)), voir `piece`."""
+    return piece(boite, toutes(boite), origine, **options)
+
+
+def assembler(nom, pieces, origine, cles, col, emission=None):
+    """Fusionne les pièces en un objet, avec `UVMap` recalculée.
+
+    `cles` : clés de palette, dans l'ordre des index de matériau des pièces.
+    `emission` : force d'émission par clé (par exemple {"led": 0.1}) ; le matériau étant
+    partagé, toute clé absente est remise à 0 (voir `materiau`).
+    """
+    emission = emission or {}
+    bm = nouveau()
+    for p in pieces:
+        fusionner(bm, p)
+    uv_a_plat(bm)
+    maillage = bpy.data.meshes.new(nom)
+    bm.to_mesh(maillage)
+    bm.free()
+    for cle in cles:
+        maillage.materials.append(materiau(cle, emission.get(cle, 0.0)))
+    return ajouter_objet(nom, maillage, origine, col)
+
+
+def lisser(bm, angle_max=30.0):
+    """Faces lissées ; arêtes vives (normales séparées à l'export) là où deux faces font
+    un angle de plus de `angle_max` degrés, et sur les bords ouverts.
+    """
+    bm.normal_update()
+    seuil = cos(angle_max * pi / 180.0)
+    for face in bm.faces:
+        face.smooth = True
+    for arete in bm.edges:
+        faces = arete.link_faces
+        arete.smooth = len(faces) == 2 and faces[0].normal.dot(faces[1].normal) >= seuil
+
+
+def primitives(obj):
+    """Nombre de primitives glTF (appels de dessin) d'un maillage : une par matériau
+    réellement porté par au moins une face.
+    """
+    return len({p.material_index for p in obj.data.polygons})
