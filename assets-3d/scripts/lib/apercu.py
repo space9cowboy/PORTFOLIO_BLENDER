@@ -130,3 +130,63 @@ def apercu(chemin_png, cible):
     scene.render.filepath = str(chemin_png)
     bpy.ops.render.render(write_still=True)
     print(f"Aperçu : {chemin_png.name} ({LARGEUR} x {HAUTEUR}, {scene.render.engine})")
+
+
+def _vider_contexte(nom):
+    """Supprime la sous-collection `nom`, ses objets, et les données devenues orphelines.
+
+    Maillages, matériaux et images de l'ancien import sont supprimés s'ils n'ont plus
+    d'utilisateur : aucun `.001` au lancement suivant.
+    """
+    ancienne = bpy.data.collections.get(nom)
+    if ancienne is None:
+        return
+    objets = list(ancienne.all_objects)
+    donnees = {o.data for o in objets if o.data is not None}
+    mats = {m for d in donnees for m in getattr(d, "materials", []) if m}
+    images = {n.image for m in mats if m.node_tree for n in m.node_tree.nodes
+              if n.type == "TEX_IMAGE" and n.image}
+    for obj in objets:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for enfant in list(ancienne.children_recursive):
+        bpy.data.collections.remove(enfant)
+    bpy.data.collections.remove(ancienne)
+    for groupe in (donnees, mats, images):
+        orphelins = [d for d in groupe if d.users == 0]
+        if orphelins:
+            bpy.data.batch_remove(orphelins)
+    bpy.context.view_layer.update()
+
+
+def importer_contexte(glbs, nom="APERCU_CONTEXTE"):
+    """Importe les .glb de contexte (étapes précédentes) dans la sous-collection `nom`
+    de APERCU, jamais exportée (règle 4), après avoir vidé l'import précédent.
+
+    Méthode d'`importer_a01` (a02_pilier_fenetre.py, qui garde sa copie). L'importeur
+    range les objets dans la collection de la scène : on les déplace. Un matériau déjà
+    présent sous le même nom (par exemple `mat_blanc_meuble`, partagé avec l'étape en
+    cours) reviendrait en `.001` : ses utilisateurs importés reprennent le matériau
+    existant, qui n'est pas modifié, et la copie est supprimée.
+    """
+    _vider_contexte(nom)
+    col = collection(nom, collection("APERCU"))
+    repris = []
+    for glb in glbs:
+        avant_objets, avant_mats = set(bpy.data.objects), set(bpy.data.materials)
+        bpy.ops.import_scene.gltf(filepath=str(glb), import_scene_extras=False,
+                                  import_scene_as_collection=False)
+        for obj in sorted(set(bpy.data.objects) - avant_objets, key=lambda o: o.name):
+            for autre in list(obj.users_collection):
+                autre.objects.unlink(obj)
+            col.objects.link(obj)
+        for mat in sorted(set(bpy.data.materials) - avant_mats, key=lambda m: m.name):
+            base, point, suffixe = mat.name.rpartition(".")
+            existant = bpy.data.materials.get(base) if point else None
+            if existant is not None and len(suffixe) == 3 and suffixe.isdigit():
+                mat.user_remap(existant)
+                bpy.data.materials.remove(mat)
+                repris.append(base)
+    print(f"Contexte importé pour l'aperçu : {len(col.all_objects)} objets "
+          f"depuis {', '.join(Path(g).name for g in glbs)} ; "
+          f"matériaux repris : {', '.join(repris) or 'aucun'}")
+    return col
