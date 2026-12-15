@@ -14,6 +14,7 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
   - `a03_bureau_chaise.py` : bureau blanc et son caisson à 5 tiroirs (les 2 du haut s'ouvrent, objets enfants du bureau, extra `pf_course`), chaise ergonomique dont l'assise pivote, points de caméra `cam_experience` et `cam_cv` et leurs cibles `cible_experience` et `cible_cv` ; l'aperçu montre aussi A01 et A02, importés depuis `export/a01.glb` et `export/a02.glb`.
   - `a04_poste_informatique.py` : écran incurvé cliquable `obj_ecran` (5 fenêtres en relief, pied, bandeau LED) et décor du bureau (tapis, clavier, souris, horloge, pot à crayons, livres), point de caméra `cam_skills` et sa cible `cible_skills` ; l'aperçu montre aussi A01, A02 et A03.
   - `a05_objets_bureau.py` : objets cliquables posés sur le bureau : lampe-lanterne `obj_lampe` (section `lamp`, sans point de caméra, règle 23), mug `obj_mug` (section `contact`) et carnet de croquis ouvert `obj_carnet` (section `drawing`), dont la page `obj_carnet_page` est un objet enfant qui tourne autour de la reliure (`pf_anim = "page"`, règle 22) ; points de caméra `cam_contact` et `cam_drawing` et leurs cibles ; l'aperçu montre aussi A01 à A04. Fonctions propres au script (la librairie n'a pas changé) : `tube` (tube ouvert le long d'un chemin, pour les anses), `union` (union de traits par une triangulation de Delaunay contrainte, sans recouvrement) et `relief` (dessin en relief, dessus nettoyé puis flancs le long du contour).
+  - `a06_tableau_blanc.py` : tableau blanc cliquable `obj_tableau_blanc` (section `about`) sur le mur gauche, au-dessus du bureau : cadre et rebord chromés, surface blanche, 3 feutres et une brosse sur le rebord ; son écriture `obj_tableau_blanc_ecriture`, objet enfant d'une seule primitive (`pf_anim = "ecriture"`, règle 24), dont les triangles sont rangés dans l'ordre du tracé (titre, soulignement, 3 lignes cochées, pyramide et ses séparations) ; point de caméra `cam_about` et sa cible ; l'aperçu montre aussi A01 à A05. Fonctions propres au script (la librairie n'a pas changé) : `traits` (liste ordonnée des traits), `triangles_ruban` (ruban plat en onglet, chaque triangle ayant une arête commune avec le précédent), `verifier_ecriture` (marges, recouvrements, jeux entre traits) et `ordonner` (recopie une pièce biseautée dans un ordre fixe, car `bmesh.ops.bevel` ne rend pas toujours ses faces dans le même ordre).
 - `scripts/lib/` : librairie commune.
   - `palette.py` : couleurs et conversion sRGB vers linéaire ;
   - `materiaux.py` : un matériau partagé par clé de palette ;
@@ -68,6 +69,10 @@ python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a04.glb obj_ecran 0.2
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a05.glb obj_carnet 0.2 0.0115 0.28
+```
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a06.glb obj_tableau_blanc 0.065 0.675 1.2
 ```
 
 Pour la commande suivante, lancer `nvm use` avant :
