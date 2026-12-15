@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A06 · Tableau blanc (2026-12-15)
+
+- **Résumé** : tableau blanc cliquable (section À propos) sur le mur gauche, au-dessus du bureau, avec ses feutres et sa brosse sur le rebord. Son écriture (titre, liste de 3 lignes cochées, pyramide) est un objet enfant d'une seule primitive, dont les triangles sont rangés dans l'ordre du tracé : le site pourra l'écrire en affichant de plus en plus de triangles. Point de caméra du tableau. Règle 24 ajoutée : écriture qui se trace.
+- **Fichiers créés** : `assets-3d/scripts/a06_tableau_blanc.py`, `assets-3d/apercus/a06.png`, `assets-3d/export/a06.glb`, `docs/rapports/A06.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 24), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A06.md](rapports/A06.md)
+
 ## A05 · Objets cliquables du bureau (2026-12-15)
 
 - **Résumé** : trois objets cliquables sur le bureau : lampe-lanterne (bascule jour et nuit, sans déplacement de caméra), mug (section Contact) et carnet de croquis ouvert (section Dessin & 3D), dont une page tourne vraiment autour de la reliure. Quatre dessins en relief (la pièce du Studio, une raquette, un cube, un ballon de basket), lisibles depuis la chaise. Points de caméra du mug et du carnet. Deux règles ajoutées : page qui tourne (22) et section sans caméra (23).
