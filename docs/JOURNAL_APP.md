@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A08 · Bibliothèque colonne (2026-12-15)
+
+- **Résumé** : bibliothèque colonne cliquable (section Formation et langues) contre le mur gauche, à gauche du bureau, avec 5 niches garnies : livres, dictionnaires en série, vases, réveil sur 17 h 30 et bougie allumée. Quatre livres-diplômes, reconnaissables à leurs filets et à leur sceau, sont des objets enfants que le site pourra faire sortir un par un. Point de caméra de la bibliothèque. Règle 26 ajoutée : livre qui sort. Décision de Loïc : la bibliothèque peut cacher le bout gauche du bureau en vue isométrique.
+- **Fichiers créés** : `assets-3d/scripts/a08_bibliotheque.py`, `assets-3d/apercus/a08.png`, `assets-3d/export/a08.glb`, `docs/rapports/A08.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 26), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A08.md](rapports/A08.md)
+
 ## A07 · Tableau de liège (2026-12-15)
 
 - **Résumé** : tableau de liège cliquable (section Projets) sur le mur droit, entre le pilier et la fenêtre, avec deux fiches punaisées et inclinées que le site pourra décrocher et redresser. Elles montrent SoundLab Analytics (barres et courbe) et ce portfolio (navigateur et pièce isométrique), sans aucun texte. Point de caméra du tableau. Règle 25 ajoutée : fiche qui se décroche. Quatre fonctions d'A05 et d'A06 passent dans la librairie, sans changer les `.glb` d'A00 à A06.

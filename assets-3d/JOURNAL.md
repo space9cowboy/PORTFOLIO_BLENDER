@@ -2,6 +2,38 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A08 · Bibliothèque colonne (2026-12-15)
+
+- **Résumé** : bibliothèque colonne cliquable `mob_bibliotheque` (section `education`), contre le mur gauche, à gauche du bureau : x 0–0,30, y 0,75–1,35, z 0–1,90. Elle est en `noyer` : montants et tablettes de 0,025 m, fond de 0,012 m, plinthe en retrait de 0,02 m, biseau de 0,005 m à 2 segments. Ses 5 niches font 0,338 m de haut. Le meuble, les livres fixes et les petits objets forment un seul maillage :
+  - niche 1 : 3 grands livres debout et 2 couchés ;
+  - niche 2 : 6 livres debout et un petit vase blanc ;
+  - niche 3 : 4 dictionnaires en `plante`, avec 1 à 4 filets, et un vase ventru en `accent` ;
+  - niche 4 : les 4 livres-diplômes, et un réveil à cloches sur 17 h 30 ;
+  - niche 5 : une bougie allumée et 3 livres couchés.
+
+  Les quatre livres-diplômes `mob_bibliotheque_livre_1` à `_4` sont des objets enfants fermés (`pf_anim = "livre"`, `pf_course = 0.12`). Chacun a deux plats et un dos biseautés à 0,001 m, et un bloc de pages en retrait. Son dos porte deux filets et un sceau. Point de caméra `cam_education` et sa cible. Règle 26 (livre qui sort) ajoutée. `lib/` inchangée. L'aperçu montre A01 à A07, importés dans `APERCU_CONTEXTE`.
+- **Triangles** : `A08_BIBLIOTHEQUE` 5 444 / 18 000 (visé : moins de 8 000), dont :
+  - 4 556 pour `mob_bibliotheque` : `noyer` 1 820, `accent` 1 090, `blanc_meuble` 988, `plante` 490, `led` 168 ;
+  - 222 pour chaque livre-diplôme : couverture 186, `blanc_meuble` 36.
+- **Primitives** : 13 / 13 (meuble 5 ; chaque livre 2) ; cumul de la pièce : 62 (A01 à A07) + 13 = 75, moins de 100 (règle 18).
+- **Poids** : `export/a08.glb` 304 992 octets (7 nœuds dont 2 vides, 5 maillages, 6 matériaux, aucune texture). Empreinte `676dd0d8…`.
+- **Origines** (repère de la pièce, Z vertical, aucune rotation) :
+  - `mob_bibliotheque` (0 ; 1,05 ; 0) ;
+  - livres, au milieu du bas du dos : `_1` (0,28 ; 0,8425 ; 1,175), `_2` (0,28 ; 0,8995 ; 1,175), `_3` (0,28 ; 0,9495 ; 1,175), `_4` (0,28 ; 1,0035 ; 1,175) ;
+  - `cam_education` (1,62 ; 1,05 ; 1,30) ; `cible_education` (0,28 ; 1,05 ; 1,155).
+- **Décision de Loïc** : en vue isométrique, la bibliothèque cache le bout gauche du bureau contre le mur, là où x + (y − 1,35) < 0,30. Cela couvre la face du pied-panneau et du chant du plateau en y = 1,5 sur 0,146 m de large, et un triangle de 0,15 m de côté sur le plateau, dans le coin. C'est accepté : c'est l'ombre géométrique du meuble aux positions du prompt.
+- **Écarts** :
+  - livres fixes : plats et dos de 0,006 m, pages en retrait de 0,005 m en haut seulement, arêtes du retrait sans biseau ;
+  - dimensions, couleurs et profondeurs des livres fixes, et formes des vases, choisies dans les limites du prompt ;
+  - filets « espacés de 0,014 m » lus de bas à bas ;
+  - repères de 12, 3, 6 et 9 h ajoutés au réveil ;
+  - cloches sur tiges et pieds inclinés, posés à plat sur une face du boîtier, à 0,01 mm près ;
+  - flamme 1 mm au-dessus de la mèche ;
+  - faces du creux fermé derrière la plinthe retirées ;
+  - tablettes et fond complets sous et derrière les livres mobiles.
+
+  Détails dans [le rapport](../docs/rapports/A08.md).
+
 ## A07 · Tableau de liège (2026-12-15)
 
 - **Résumé** : tableau de liège cliquable `obj_tableau_liege` (section `projects`) sur le mur droit, entre le pilier et la fenêtre. Il a un cadre en noyer de 0,8 × 0,65 m, profilé de 0,025 m, biseauté à 0,003 m. Son liège en `parquet` est semé de 60 grains plats en `noyer`, tirés avec une graine fixe. Deux fiches punaisées sont des objets enfants que le site décroche (`pf_anim = "fiche"`) :
