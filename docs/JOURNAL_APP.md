@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A03 · Bureau et chaise (2026-12-15)
+
+- **Résumé** : bureau blanc et son caisson à 5 tiroirs, dont les 2 du haut s'ouvrent (section Expériences), et chaise ergonomique dont l'assise pivote (section CV) : premiers objets cliquables et animés, avec leurs extras, leur hiérarchie et leurs origines prouvés dans `a03.glb`. Points de caméra `cam_experience` et `cam_cv`. Erratum du poids d'`a00.glb` ajouté au journal des assets.
+- **Fichiers créés** : `assets-3d/scripts/a03_bureau_chaise.py`, `assets-3d/apercus/a03.png`, `assets-3d/export/a03.glb`, `docs/rapports/A03.md`.
+- **Fichiers modifiés** : `assets-3d/scripts/lib/outils.py`, `assets-3d/scripts/lib/apercu.py`, `assets-3d/scripts/lib/lire_glb.py`, `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A03.md](rapports/A03.md)
+
 ## A02 · Pilier et fenêtre (2026-12-15)
 
 - **Résumé** : pilier en briques dans l'angle du fond, fenêtre à 3 × 3 carreaux et son appui dans l'ouverture du mur droit. Biseau taillé en bmesh (nouvelle règle 19, qui remplace la 6), règle 9 complétée, erratum du poids d'`a00.glb` dans le rapport A00.

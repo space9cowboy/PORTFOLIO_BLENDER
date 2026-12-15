@@ -11,11 +11,12 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
   - `a00_socle.py` : scène d'essai du pipeline ;
   - `a01_piece.py` : structure de la pièce (dalle, parquet, murs avec l'ouverture de la fenêtre, liseré).
   - `a02_pilier_fenetre.py` : pilier en briques dans l'angle du fond, fenêtre à 3 × 3 carreaux et son appui ; l'aperçu montre aussi la pièce d'A01, importée depuis `export/a01.glb`.
+  - `a03_bureau_chaise.py` : bureau blanc et son caisson à 5 tiroirs (les 2 du haut s'ouvrent, objets enfants du bureau), chaise ergonomique dont l'assise pivote, points de caméra `cam_experience` et `cam_cv` ; l'aperçu montre aussi A01 et A02, importés depuis `export/a01.glb` et `export/a02.glb`.
 - `scripts/lib/` : librairie commune.
   - `palette.py` : couleurs et conversion sRGB vers linéaire ;
   - `materiaux.py` : un matériau partagé par clé de palette ;
-  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ; `biseauter` taille le biseau dans la géométrie (`bmesh.ops.bevel`, règle 19) puis recalcule `UVMap` avec `uv_a_plat`, et `aretes_vives` choisit les arêtes saillantes ;
-  - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ; cadre une collection ou une liste de collections ;
+  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ; `biseauter` taille le biseau dans la géométrie (`bmesh.ops.bevel`, règle 19) puis recalcule `UVMap` avec `uv_a_plat`, et `aretes_vives` choisit les arêtes saillantes. Depuis A03 : `cellules` et `toutes` (volume fait de cellules d'une grille, sans face interne), `faces_contre` et `retirer` (faces plaquées contre un mur, le sol ou une autre pièce), `fusionner` (recopie une pièce taillée à part dans le maillage de son objet), `cylindre` (12 côtés au plus, côtés lissés, renvoie les arêtes des bords à biseauter), `triangles_objet` et `doublons` (noms en `.001`) ;
+  - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ; cadre une collection ou une liste de collections. `importer_contexte(glbs)` importe les `.glb` des étapes précédentes dans `APERCU_CONTEXTE` (sous-collection de APERCU, jamais exportée) ; un matériau importé homonyme d'un matériau déjà présent reprend celui-ci, sans `.001` ;
   - `export.py` : export `.glb` ;
   - `lire_glb.py` : contrôle d'un `.glb` sans Blender.
 - `export/` et `apercus/` : résultats versionnés.
@@ -41,7 +42,7 @@ Pour une autre étape, remplacer `a00_socle` par le nom de son script, par exemp
 
 ## Contrôler un export
 
-`lire_glb.py <fichier.glb> [noeud] [x y z]` affiche les nœuds, leurs extras et la boîte d'un nœud. Avec `x y z` (en mètres, Y vertical), il vérifie ses dimensions à 0,001 près. Sans nœud, il contrôle `test_dalle`, qui n'existe que dans `a00.glb`.
+`lire_glb.py <fichier.glb> [noeud] [x y z]` affiche les nœuds, leurs extras, la hiérarchie (parent, origine et rotation autour de la verticale de chaque nœud, dans le repère de la scène, en glTF puis en axes Blender) et la boîte d'un nœud. Les transformations des parents sont composées ; pour un nœud qui a des enfants, il affiche aussi la boîte avec ses enfants. Avec `x y z` (en mètres, Y vertical), il vérifie les dimensions du nœud seul à 0,001 près. Sans nœud, il contrôle `test_dalle`, qui n'existe que dans `a00.glb`.
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a00.glb
@@ -53,6 +54,10 @@ python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a01.glb mur_droit 3.7
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a02.glb mur_pilier 0.408 2.6 0.408
+```
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a03.glb mob_bureau 0.7 0.75 1.6
 ```
 
 Pour la commande suivante, lancer `nvm use` avant :

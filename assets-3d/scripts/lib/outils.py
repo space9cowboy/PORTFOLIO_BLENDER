@@ -1,9 +1,11 @@
 """Outils communs : fichier, collections, maillages, extras, UV et budgets."""
 
+from math import cos, pi, sin
 from pathlib import Path
 
 import bmesh
 import bpy
+from mathutils import Vector
 
 from materiaux import materiau
 
@@ -186,3 +188,144 @@ def verifier_budget(col, budget):
     if n > budget:
         raise RuntimeError(f"ERREUR : budget dépassé pour {col.name} ({n} > {budget})")
     return n
+
+
+# --- Ajouts d'A03 -----------------------------------------------------------------
+# `cellules`, `toutes`, `faces_contre`, `retirer` et `doublons` reprennent les fonctions
+# d'a02_pilier_fenetre.py, qui garde ses copies locales (A02 n'est pas modifié).
+
+EPS_CONTACT = 1e-4
+
+
+def toutes(grille):
+    """Toutes les cellules d'une grille (xs, ys, zs)."""
+    xs, ys, zs = grille
+    return {(i, j, k) for i in range(len(xs) - 1) for j in range(len(ys) - 1)
+            for k in range(len(zs) - 1)}
+
+
+def cellules(bm, grille, pleines, origine, index_mat=0):
+    """Ajoute les faces d'un volume fait de cellules pleines de la grille (xs, ys, zs).
+
+    Pas de face entre deux cellules pleines, donc pas de face interne ; normales vers
+    l'extérieur. Les sommets sont exprimés par rapport à `origine` (Vector).
+    """
+    sommets = {}
+
+    def sommet(indices):
+        if indices not in sommets:
+            point = Vector(g[n] for g, n in zip(grille, indices))
+            sommets[indices] = bm.verts.new(point - origine)
+        return sommets[indices]
+
+    for case in sorted(pleines):
+        for axe in range(3):
+            b, c = (axe + 1) % 3, (axe + 2) % 3
+            for cote in (0, 1):
+                voisine = list(case)
+                voisine[axe] += 1 if cote else -1
+                if tuple(voisine) in pleines:
+                    continue
+                coins = []
+                for db, dc in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                    coin = list(case)
+                    coin[axe] += cote
+                    coin[b] += db
+                    coin[c] += dc
+                    coins.append(sommet(tuple(coin)))
+                face = bm.faces.new(coins if cote else coins[::-1])
+                face.material_index = index_mat
+
+
+def faces_contre(bm, origine, solide):
+    """Faces plaquées contre un volume voisin (`solide(point)` vrai dedans) : invisibles."""
+    bm.normal_update()
+    return [f for f in bm.faces
+            if solide(f.calc_center_median() + origine + f.normal * EPS_CONTACT)]
+
+
+def retirer(bm, faces):
+    """Supprime les faces, et leurs arêtes et sommets devenus inutiles."""
+    bmesh.ops.delete(bm, geom=list(faces), context="FACES")
+
+
+def fusionner(dest, source):
+    """Recopie les faces de `source` dans `dest` (matériau, lissage, arêtes vives, UV),
+    puis libère `source`. Les sommets ne sont pas soudés : chaque pièce reste à part.
+    """
+    uv_dest = dest.loops.layers.uv.verify()
+    uv_source = source.loops.layers.uv.verify()
+    neufs = {v: dest.verts.new(v.co) for v in source.verts}
+    for face in source.faces:
+        neuve = dest.faces.new([neufs[v] for v in face.verts])
+        neuve.material_index = face.material_index
+        neuve.smooth = face.smooth
+        for boucle_d, boucle_s in zip(neuve.loops, face.loops):
+            boucle_d[uv_dest].uv = boucle_s[uv_source].uv
+    dest.edges.index_update()
+    for arete in source.edges:
+        if not arete.smooth:
+            a, b = (neufs[v] for v in arete.verts)
+            commune = dest.edges.get((a, b))
+            if commune is not None:
+                commune.smooth = False
+    source.free()
+
+
+def cylindre(bm, rayon, z0, z1, segments, matrice=None, angle0=0.0,
+             bouchons=(True, True), index_mat=0):
+    """Cylindre à `segments` côtés, le long de l'axe Z local, de z0 à z1.
+
+    Le premier sommet de chaque cercle est à l'angle `angle0` (radians, depuis X local).
+    `matrice` (4 x 4) place le cylindre ; `bouchons` dit quels disques (bas, haut) fermer.
+    Côtés lissés, arêtes des bords marquées vives. Renvoie les arêtes des bords fermés,
+    à biseauter au besoin (un biseau des arêtes entre deux côtés serait une erreur).
+    """
+    if not 3 <= segments <= 12:
+        raise ValueError(f"ERREUR : {segments} segments de cylindre (12 au plus)")
+    cercles = []
+    for z in (z0, z1):
+        cercle = []
+        for n in range(segments):
+            a = angle0 + 2.0 * pi * n / segments
+            cercle.append(bm.verts.new((rayon * cos(a), rayon * sin(a), z)))
+        cercles.append(cercle)
+    bas, haut = cercles
+    for n in range(segments):
+        m = (n + 1) % segments
+        face = bm.faces.new((bas[n], bas[m], haut[m], haut[n]))
+        face.smooth = True
+        face.material_index = index_mat
+    bords = []
+    for cercle, ferme, sens in ((bas, bouchons[0], -1), (haut, bouchons[1], 1)):
+        aretes = [bm.edges.get((cercle[n], cercle[(n + 1) % segments]))
+                  for n in range(segments)]
+        for arete in aretes:
+            arete.smooth = False
+        if ferme:
+            face = bm.faces.new(cercle[::sens])
+            face.material_index = index_mat
+            bords += aretes
+    if matrice is not None:
+        bmesh.ops.transform(bm, matrix=matrice, verts=bas + haut)
+    return bords
+
+
+def triangles_objet(obj):
+    """Nombre de triangles d'un maillage, modificateurs appliqués."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evalue = obj.evaluated_get(depsgraph)
+    maillage = evalue.to_mesh()
+    maillage.calc_loop_triangles()
+    n = len(maillage.loop_triangles)
+    evalue.to_mesh_clear()
+    return n
+
+
+def doublons():
+    """Noms en `.001` dans les données qui peuvent en recevoir."""
+    blocs = (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.images,
+             bpy.data.collections, bpy.data.node_groups, bpy.data.cameras, bpy.data.lights,
+             bpy.data.worlds)
+    return [d.name for bloc in blocs for d in bloc
+            if d.name[-4:-3] == "." and d.name[-3:].isdigit()]
