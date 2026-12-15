@@ -58,6 +58,8 @@ PAROI_BAC = 0.012
 PROF_BAC = 0.48
 JEU_BAC_COTE, JEU_BAC_BAS, JEU_BAC_HAUT = 0.006, 0.004, 0.01
 RECOUVREMENT_BAC = 0.08                         # part du bac gardée dans la niche, ouvert
+# Course conseillée (règle 21), arrondie au millimètre : le .glb porte 0.4.
+COURSE_TIROIR = round(PROF_BAC - RECOUVREMENT_BAC, 3)
 BISEAU_BAC, SEGMENTS_BAC = 0.003, 1
 
 POIGNEE = (0.012, 0.12, 0.012)                  # profondeur (x), longueur (y), hauteur (z)
@@ -107,7 +109,11 @@ MANCHETTE = ((-0.13, 0.11), (0.24, 0.30), (0.66, 0.685))
 BISEAU_MANCHETTE, SEGMENTS_MANCHETTE = 0.005, 2
 
 # --- Points de caméra (repère de la pièce) -----------------------------------------
-CAMERAS = {"cam_experience": (1.7, 2.3, 1.25), "cam_cv": (2.3, 1.0, 1.4)}
+# cam_experience baissée de 1,25 à 0,85 m (décision de Loïc, A04) : plus haut, le chant du
+# plateau cache le haut de la façade du tiroir 1 fermé.
+CAMERAS = {"cam_experience": (1.7, 2.3, 0.85), "cam_cv": (2.3, 1.0, 1.4)}
+# Cibles (règle 20, ajout d'A04) : centre des deux façades mobiles, et assise de la chaise.
+CIBLES = {"cible_experience": (0.66, 2.89, 0.5856), "cible_cv": (1.05, 2.1, 0.7)}
 
 # Aperçu : la pièce d'A01, le pilier et la fenêtre d'A02, importés.
 CONTEXTE = [ASSETS / "export" / "a01.glb", ASSETS / "export" / "a02.glb"]
@@ -296,7 +302,7 @@ def tiroir(nom, facade, n, parent, col):
     ]
     obj = assembler(nom, pieces, (0, 0, 0), "blanc_meuble", col, chrome=True)
     rattacher(obj, parent, pivot)
-    extras(obj, pf_anim="tiroir")
+    extras(obj, pf_anim="tiroir", pf_course=COURSE_TIROIR)
     print(f"{nom} : façade z de {z0:.4f} à {z1:.4f}, pivot {tuple(round(v, 4) for v in pivot)}, "
           f"bac x de {bx0:.3f} à {bx1:.3f} dans la niche x de {n[0][0]:.3f} à {n[0][1]:.3f}")
     return obj
@@ -442,8 +448,8 @@ def assise(parent, col):
 # --- Points de caméra ----------------------------------------------------------------
 
 def points_camera(col):
-    """Objets vides `cam_<section>`, sans rotation."""
-    for nom, position in CAMERAS.items():
+    """Objets vides `cam_<section>` et `cible_<section>` (règle 20), sans rotation."""
+    for nom, position in {**CAMERAS, **CIBLES}.items():
         vide = ajouter_objet(nom, None, position, col)
         vide.empty_display_size = 0.15
 

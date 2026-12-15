@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A04 · Poste informatique (2026-12-15)
+
+- **Résumé** : écran incurvé cliquable (section Compétences) à 5 fenêtres en relief, et son décor sur le bureau : tapis, clavier, souris, horloge, pot à crayons, livres. Le site reçoit une cible par point de caméra (`cible_<section>`, règle 20) et la course des tiroirs (`pf_course`, règle 21), ajoutées aussi à A03 sans changer ses maillages ; le point de caméra Expériences d'A03 est baissé à 0,85 m pour que le plateau ne cache plus le haut du premier tiroir.
+- **Fichiers créés** : `assets-3d/scripts/a04_poste_informatique.py`, `assets-3d/apercus/a04.png`, `assets-3d/export/a04.glb`, `docs/rapports/A04.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règles 20 et 21), `assets-3d/scripts/a03_bureau_chaise.py`, `assets-3d/export/a03.glb`, `assets-3d/scripts/lib/outils.py`, `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A04.md](rapports/A04.md)
+
 ## A03 · Bureau et chaise (2026-12-15)
 
 - **Résumé** : bureau blanc et son caisson à 5 tiroirs, dont les 2 du haut s'ouvrent (section Expériences), et chaise ergonomique dont l'assise pivote (section CV) : premiers objets cliquables et animés, avec leurs extras, leur hiérarchie et leurs origines prouvés dans `a03.glb`. Points de caméra `cam_experience` et `cam_cv`. Erratum du poids d'`a00.glb` ajouté au journal des assets.

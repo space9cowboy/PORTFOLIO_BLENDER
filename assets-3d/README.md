@@ -11,11 +11,12 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
   - `a00_socle.py` : scène d'essai du pipeline ;
   - `a01_piece.py` : structure de la pièce (dalle, parquet, murs avec l'ouverture de la fenêtre, liseré).
   - `a02_pilier_fenetre.py` : pilier en briques dans l'angle du fond, fenêtre à 3 × 3 carreaux et son appui ; l'aperçu montre aussi la pièce d'A01, importée depuis `export/a01.glb`.
-  - `a03_bureau_chaise.py` : bureau blanc et son caisson à 5 tiroirs (les 2 du haut s'ouvrent, objets enfants du bureau), chaise ergonomique dont l'assise pivote, points de caméra `cam_experience` et `cam_cv` ; l'aperçu montre aussi A01 et A02, importés depuis `export/a01.glb` et `export/a02.glb`.
+  - `a03_bureau_chaise.py` : bureau blanc et son caisson à 5 tiroirs (les 2 du haut s'ouvrent, objets enfants du bureau, extra `pf_course`), chaise ergonomique dont l'assise pivote, points de caméra `cam_experience` et `cam_cv` et leurs cibles `cible_experience` et `cible_cv` ; l'aperçu montre aussi A01 et A02, importés depuis `export/a01.glb` et `export/a02.glb`.
+  - `a04_poste_informatique.py` : écran incurvé cliquable `obj_ecran` (5 fenêtres en relief, pied, bandeau LED) et décor du bureau (tapis, clavier, souris, horloge, pot à crayons, livres), point de caméra `cam_skills` et sa cible `cible_skills` ; l'aperçu montre aussi A01, A02 et A03.
 - `scripts/lib/` : librairie commune.
   - `palette.py` : couleurs et conversion sRGB vers linéaire ;
   - `materiaux.py` : un matériau partagé par clé de palette ;
-  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ; `biseauter` taille le biseau dans la géométrie (`bmesh.ops.bevel`, règle 19) puis recalcule `UVMap` avec `uv_a_plat`, et `aretes_vives` choisit les arêtes saillantes. Depuis A03 : `cellules` et `toutes` (volume fait de cellules d'une grille, sans face interne), `faces_contre` et `retirer` (faces plaquées contre un mur, le sol ou une autre pièce), `fusionner` (recopie une pièce taillée à part dans le maillage de son objet), `cylindre` (12 côtés au plus, côtés lissés, renvoie les arêtes des bords à biseauter), `triangles_objet` et `doublons` (noms en `.001`) ;
+  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ; `biseauter` taille le biseau dans la géométrie (`bmesh.ops.bevel`, règle 19) puis recalcule `UVMap` avec `uv_a_plat`, et `aretes_vives` choisit les arêtes saillantes. Depuis A03 : `cellules` et `toutes` (volume fait de cellules d'une grille, sans face interne), `faces_contre` et `retirer` (faces plaquées contre un mur, le sol ou une autre pièce), `fusionner` (recopie une pièce taillée à part dans le maillage de son objet), `cylindre` (12 côtés au plus, côtés lissés, renvoie les arêtes des bords à biseauter), `triangles_objet` et `doublons` (noms en `.001`). Depuis A04 : `nouveau`, `dans`, `dans_une`, `r6`, `piece` et `pave` (repris d'A03), `assembler` (fusionne des pièces en un objet, une clé de palette par index de matériau, émission par clé), `lisser` (faces lissées, arêtes vives au-delà d'un angle) et `primitives` (appels de dessin d'un maillage) ; `verifier_budget` accepte aussi une liste de collections, additionnées sous un nom (« Triangles A04 : N / 12000 ») ;
   - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ; cadre une collection ou une liste de collections. `importer_contexte(glbs)` importe les `.glb` des étapes précédentes dans `APERCU_CONTEXTE` (sous-collection de APERCU, jamais exportée) ; un matériau importé homonyme d'un matériau déjà présent reprend celui-ci, sans `.001` ;
   - `export.py` : export `.glb` ;
   - `lire_glb.py` : contrôle d'un `.glb` sans Blender.
@@ -58,6 +59,10 @@ python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a02.glb mur_pilier 0.
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a03.glb mob_bureau 0.7 0.75 1.6
+```
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a04.glb obj_ecran 0.22 0.5 0.8
 ```
 
 Pour la commande suivante, lancer `nvm use` avant :
