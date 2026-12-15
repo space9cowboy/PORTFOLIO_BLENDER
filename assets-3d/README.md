@@ -10,11 +10,12 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
 - `scripts/` : un script par étape (`aXX_nom.py`).
   - `a00_socle.py` : scène d'essai du pipeline ;
   - `a01_piece.py` : structure de la pièce (dalle, parquet, murs avec l'ouverture de la fenêtre, liseré).
+  - `a02_pilier_fenetre.py` : pilier en briques dans l'angle du fond, fenêtre à 3 × 3 carreaux et son appui ; l'aperçu montre aussi la pièce d'A01, importée depuis `export/a01.glb`.
 - `scripts/lib/` : librairie commune.
   - `palette.py` : couleurs et conversion sRGB vers linéaire ;
   - `materiaux.py` : un matériau partagé par clé de palette ;
-  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ;
-  - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ;
+  - `outils.py` : fichier `.blend`, collections, boîtes, extras, UV de bake, budget de triangles ; `biseauter` taille le biseau dans la géométrie (`bmesh.ops.bevel`, règle 19) puis recalcule `UVMap` avec `uv_a_plat`, et `aretes_vives` choisit les arêtes saillantes ;
+  - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ; cadre une collection ou une liste de collections ;
   - `export.py` : export `.glb` ;
   - `lire_glb.py` : contrôle d'un `.glb` sans Blender.
 - `export/` et `apercus/` : résultats versionnés.
@@ -48,6 +49,10 @@ python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a00.glb
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a01.glb mur_droit 3.7 2.58 0.1
+```
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a02.glb mur_pilier 0.408 2.6 0.408
 ```
 
 Pour la commande suivante, lancer `nvm use` avant :

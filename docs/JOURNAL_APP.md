@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A02 · Pilier et fenêtre (2026-12-15)
+
+- **Résumé** : pilier en briques dans l'angle du fond, fenêtre à 3 × 3 carreaux et son appui dans l'ouverture du mur droit. Biseau taillé en bmesh (nouvelle règle 19, qui remplace la 6), règle 9 complétée, erratum du poids d'`a00.glb` dans le rapport A00.
+- **Fichiers créés** : `assets-3d/scripts/a02_pilier_fenetre.py`, `assets-3d/apercus/a02.png`, `assets-3d/export/a02.glb`, `docs/rapports/A02.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règles 6, 9 et 19), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `assets-3d/scripts/lib/outils.py`, `assets-3d/scripts/lib/apercu.py`, `docs/rapports/A00.md` (erratum), `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A02.md](rapports/A02.md)
+
 ## A01 · La pièce (2026-12-14)
 
 - **Résumé** : structure de la pièce (dalle, parquet, deux murs, ouverture de la fenêtre, liseré lumineux), sur laquelle les assets suivants seront posés. Aperçu sur un sol réfléchissant, avec le traçage de rayons d'EEVEE.

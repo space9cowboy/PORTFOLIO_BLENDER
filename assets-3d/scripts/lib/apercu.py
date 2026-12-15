@@ -97,15 +97,19 @@ def _cadrer(camera, objets):
 
 
 def apercu(chemin_png, cible):
-    """Rend l'aperçu de `cible` (une collection) dans `chemin_png`."""
+    """Rend l'aperçu de `cible` dans `chemin_png`.
+
+    `cible` est une collection, ou une liste de collections cadrées ensemble.
+    """
     chemin_png = Path(chemin_png).resolve()
     chemin_png.parent.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
+    cibles = cible if isinstance(cible, (list, tuple)) else [cible]
 
     _eclairage()
     _sol_fond()
     camera = _objet_apercu("cam_apercu", {}, bpy.data.cameras.new)
-    _cadrer(camera, [o for o in cible.all_objects if o.type == "MESH"])
+    _cadrer(camera, [o for c in cibles for o in c.all_objects if o.type == "MESH"])
     scene.camera = camera
 
     scene.render.engine = _moteur_eevee()

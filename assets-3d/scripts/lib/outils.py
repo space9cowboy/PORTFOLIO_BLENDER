@@ -69,6 +69,9 @@ def boite(nom, dimensions, position, cle, biseau=0.0, col=None):
 
     `position` est celle de l'origine ; `biseau` est la largeur du biseau (0 = aucun).
     `col` est la collection d'accueil (par défaut : la collection active).
+
+    Le biseau passe ici par le modificateur Bevel : réservé à la scène d'essai d'A00,
+    figée (règle 19). Les autres étapes taillent le biseau avec `biseauter`.
     """
     bm = bmesh.new()
     bm.loops.layers.uv.new("UVMap")
@@ -82,6 +85,59 @@ def boite(nom, dimensions, position, cle, biseau=0.0, col=None):
         mod.segments = 2
         mod.limit_method = "ANGLE"
     return obj
+
+
+def uv_a_plat(bm):
+    """Remplit `UVMap` : chaque face est projetée selon son axe dominant, en mètres.
+
+    Même méthode que dans a01_piece.py.
+    """
+    uv = bm.loops.layers.uv.verify()
+    bm.normal_update()
+    for face in bm.faces:
+        # L'arrondi départage toujours de la même façon les biseaux à 45°.
+        axe = max(range(3), key=lambda a: round(abs(face.normal[a]), 3))
+        for boucle in face.loops:
+            co = boucle.vert.co
+            boucle[uv].uv = (co[(axe + 1) % 3], co[(axe + 2) % 3])
+
+
+def aretes_vives(bm, exclues=()):
+    """Arêtes saillantes entre deux faces, dans l'ordre du bmesh.
+
+    Sont écartées : les arêtes plates (faces coplanaires), les arêtes rentrantes, les
+    bords ouverts et les arêtes d'une face de `exclues` (par exemple une face plaquée
+    contre un mur, retirée ensuite).
+    """
+    bm.normal_update()
+    exclues = set(exclues)
+    vives = []
+    for arete in bm.edges:
+        if len(arete.link_faces) != 2:
+            continue
+        f1, f2 = arete.link_faces
+        if f1 in exclues or f2 in exclues or f1.normal.dot(f2.normal) > 0.9999:
+            continue
+        # Saillante si la seconde face est derrière le plan de la première.
+        ecart = f2.calc_center_median() - f1.calc_center_median()
+        if ecart.dot(f1.normal) < -1e-6:
+            vives.append(arete)
+    return vives
+
+
+def biseauter(bm, largeur, segments, aretes=None):
+    """Taille le biseau dans la géométrie, puis recalcule `UVMap` (règle 19).
+
+    `aretes` : arêtes à biseauter (par défaut, toutes les arêtes vives). Pas de
+    modificateur Bevel : son bruit dans les UV change le .glb à chaque lancement.
+    """
+    if segments < 1 or segments > 2:
+        raise ValueError(f"ERREUR : {segments} segments de biseau (1 ou 2, règle 19)")
+    aretes = aretes_vives(bm) if aretes is None else list(aretes)
+    # profile = 0,5 : arrondi régulier quand il y a 2 segments.
+    bmesh.ops.bevel(bm, geom=aretes, offset=largeur, offset_type="OFFSET",
+                    segments=segments, profile=0.5, affect="EDGES")
+    uv_a_plat(bm)
 
 
 def extras(obj, **props):
