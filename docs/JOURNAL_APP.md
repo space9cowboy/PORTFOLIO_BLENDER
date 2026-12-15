@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A07 · Tableau de liège (2026-12-15)
+
+- **Résumé** : tableau de liège cliquable (section Projets) sur le mur droit, entre le pilier et la fenêtre, avec deux fiches punaisées et inclinées que le site pourra décrocher et redresser. Elles montrent SoundLab Analytics (barres et courbe) et ce portfolio (navigateur et pièce isométrique), sans aucun texte. Point de caméra du tableau. Règle 25 ajoutée : fiche qui se décroche. Quatre fonctions d'A05 et d'A06 passent dans la librairie, sans changer les `.glb` d'A00 à A06.
+- **Fichiers créés** : `assets-3d/scripts/a07_tableau_liege.py`, `assets-3d/apercus/a07.png`, `assets-3d/export/a07.glb`, `docs/rapports/A07.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 25), `assets-3d/scripts/lib/outils.py`, `assets-3d/scripts/a05_objets_bureau.py`, `assets-3d/scripts/a06_tableau_blanc.py`, `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A07.md](rapports/A07.md)
+
 ## A06 · Tableau blanc (2026-12-15)
 
 - **Résumé** : tableau blanc cliquable (section À propos) sur le mur gauche, au-dessus du bureau, avec ses feutres et sa brosse sur le rebord. Son écriture (titre, liste de 3 lignes cochées, pyramide) est un objet enfant d'une seule primitive, dont les triangles sont rangés dans l'ordre du tracé : le site pourra l'écrire en affichant de plus en plus de triangles. Point de caméra du tableau. Règle 24 ajoutée : écriture qui se trace.

@@ -6,6 +6,7 @@ from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 from materiaux import materiau
 
@@ -430,3 +431,97 @@ def primitives(obj):
     réellement porté par au moins une face.
     """
     return len({p.material_index for p in obj.data.polygons})
+
+
+# --- Ajouts d'A07 -----------------------------------------------------------------
+# `cle_point` et `ordonner` viennent d'a06_tableau_blanc.py, `ruban` et `union` (avec
+# ECHELLE_CDT) d'a05_objets_bureau.py ; calcul inchangé, ces deux scripts les importent.
+
+ECHELLE_CDT = 1000.0                            # triangulation calculée en millimètres
+
+
+def cle_point(co):
+    return (round(co.x, 6), round(co.y, 6), round(co.z, 6))
+
+
+def ordonner(bm):
+    """Recopie la pièce avec ses sommets et ses faces dans un ordre fixe (coordonnées).
+
+    `bmesh.ops.bevel` ne rend pas toujours ses faces dans le même ordre (constaté sur les
+    coins de la lèvre, après la seconde passe) : sans ce tri, le .glb change d'un
+    lancement à l'autre. Les UV sont refaites par `assembler`.
+    """
+    neuf = nouveau()
+    sommets = {v: neuf.verts.new(v.co) for v in sorted(bm.verts, key=lambda v: cle_point(v.co))}
+
+    def cle_face(f):
+        cles = sorted(cle_point(v.co) for v in f.verts)
+        return (f.material_index, cles)
+
+    for f in sorted(bm.faces, key=cle_face):
+        vs = list(f.verts)
+        k = min(range(len(vs)), key=lambda i: cle_point(vs[i].co))
+        neuve = neuf.faces.new([sommets[v] for v in vs[k:] + vs[:k]])
+        neuve.material_index = f.material_index
+        neuve.smooth = f.smooth
+    for arete in bm.edges:
+        if not arete.smooth:
+            commune = neuf.edges.get([sommets[v] for v in arete.verts])
+            if commune is not None:
+                commune.smooth = False
+    bm.free()
+    return neuf
+
+
+def ruban(points, largeur, ferme):
+    """Trait le long d'une ligne brisée (raccords en onglet) : un quadrilatère par
+    segment, sans recouvrement entre eux."""
+    n = len(points)
+    h = largeur / 2
+    P = [Vector(p) for p in points]
+    decal = []
+    for k in range(n):
+        if not ferme and k == 0:
+            t = (P[1] - P[0]).normalized()
+            m, l = Vector((-t.y, t.x)), 1.0
+        elif not ferme and k == n - 1:
+            t = (P[-1] - P[-2]).normalized()
+            m, l = Vector((-t.y, t.x)), 1.0
+        else:
+            t1 = (P[k] - P[k - 1]).normalized()
+            t2 = (P[(k + 1) % n] - P[k]).normalized()
+            n1, n2 = Vector((-t1.y, t1.x)), Vector((-t2.y, t2.x))
+            m = (n1 + n2).normalized()
+            l = 1.0 / m.dot(n1)
+        decal.append((P[k] - m * h * l, P[k] + m * h * l))
+    polys = []
+    for k in range(n if ferme else n - 1):
+        (a0, a1), (b0, b1) = decal[k], decal[(k + 1) % n]
+        polys.append([a0, b0, b1, a1])
+    return polys
+
+
+def union(polygones):
+    """Union des polygones (u, v) : triangles sans recouvrement, sens trigonométrique.
+
+    Triangulation de Delaunay contrainte complète (calculée en millimètres), dont on
+    garde les triangles contenus dans au moins un polygone : chaque point du dessin n'est
+    couvert qu'une fois, même là où deux traits se croisent. Les triangles aplatis sont
+    gardés ici (les retirer ouvrirait de faux bords) ; `relief` les nettoie.
+    """
+    sommets, faces = [], []
+    for poly in polygones:
+        debut = len(sommets)
+        sommets += [Vector((r6(p[0]) * ECHELLE_CDT, r6(p[1]) * ECHELLE_CDT)) for p in poly]
+        aire = sum(poly[i][0] * poly[(i + 1) % len(poly)][1]
+                   - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
+        idx = list(range(debut, len(sommets)))
+        faces.append(idx if aire > 0 else idx[::-1])
+    co, _, tris, _, _, origines = delaunay_2d_cdt(sommets, [], faces, 0, 1e-6)
+    pts = [Vector((c.x / ECHELLE_CDT, c.y / ECHELLE_CDT)) for c in co]
+    gardes = []
+    for tri, orig in zip(tris, origines):
+        if orig:
+            a, b, c = (pts[i] for i in tri)
+            gardes.append(tuple(tri) if (b - a).cross(c - a) >= 0 else (tri[0], tri[2], tri[1]))
+    return pts, gardes
