@@ -40,7 +40,7 @@ Règles propres aux assets du « Studio », en complément de [docs/CONVENTIONS_
    - `pf_section` (texte : about, skills, experience, projects, education, cv, music, tennis, basket, drawing, contact, lamp) sur l'objet racine cliquable ;
    - `pf_anim` (texte : tiroir, pivot, rotation, rebond, balance) sur un objet animé, avec son origine sur le pivot ;
    - `pf_asset` (texte : identifiant de l'étape, par exemple `A03`) sur chaque objet exporté.
-6. **Biseaux** : arêtes vives interdites sur les meubles ; modificateur Bevel (largeur de 0,005 à 0,02 m selon la taille, 2 segments au plus), appliqué à l'export.
+6. ~~**Biseaux** : arêtes vives interdites sur les meubles ; modificateur Bevel (largeur de 0,005 à 0,02 m selon la taille, 2 segments au plus), appliqué à l'export.~~ Remplacée par la règle 19 (A02).
 7. **UV de bake** : chaque maillage exporté reçoit une deuxième carte UV nommée `uv_bake`, sans chevauchement (Smart UV Project, marge 0,02), en plus de `UVMap`. Le bake lui-même est fait en A14.
 8. **Budgets de triangles par étape** (dépassement = ERREUR dans la console, et le script échoue) :
 
@@ -62,7 +62,7 @@ Règles propres aux assets du « Studio », en complément de [docs/CONVENTIONS_
    | Réserve | 6 000 |
    | **Total** | **150 000** |
 
-9. **Aperçu** : chaque étape rend `assets-3d/apercus/<axx>.png`, 1600 × 1200, caméra orthographique en vue isométrique (rotation X 54,7356°, Y 0°, Z 45°, placée du côté x > 3,6, y < 0, cadrée sur la pièce entière ou sur l'asset), éclairage de la collection APERCU : un soleil chaud (#FFD9A8, venant de la droite, côté fenêtre) et un ciel de monde #B7BDB2. Moteur EEVEE, 16 échantillons.
+9. **Aperçu** : chaque étape rend `assets-3d/apercus/<axx>.png`, 1600 × 1200, caméra orthographique en vue isométrique (rotation X 54,7356°, Y 0°, Z 45°, placée du côté x > 3,6, y < 0, cadrée sur la pièce entière ou sur l'asset), éclairage de la collection APERCU : un soleil chaud (#FFD9A8, venant de l'avant droit de la pièce, direction (1 ; −0,45 ; 0,9), `ORIGINE_SOLEIL` dans `scripts/lib/apercu.py` : il éclaire la face intérieure du mur droit et n'entre pas par la fenêtre ; la lumière du jour à travers la fenêtre sera réglée en A14) et un ciel de monde #B7BDB2. Moteur EEVEE, 16 échantillons. Sous la pièce, un plan `apercu_sol_fond` de 30 × 30 m (matériau à part `mat_apercu_sol_fond`, couleur `fond`, rugosité 0,15, spéculaire 1,0) donne un reflet léger ; le traçage de rayons d'EEVEE est activé (`use_raytracing`, méthode `SCREEN`), ce qui adoucit aussi la lumière dans la pièce. Avec le traçage, le PNG peut varier de quelques pixels d'un lancement à l'autre : seul le .glb doit être identique à l'octet.
 10. **Export** : `assets-3d/export/<axx>.glb` pour une étape d'essai ; la pièce entière sera `room.glb` (assemblage décidé plus tard). Contrôle par `npx @gltf-transform/cli inspect`, sortie collée dans le rapport. Optimisation (Meshopt, KTX2) en A14 seulement, en vérifiant que les objets animés gardent leur origine (la compression Meshopt peut déplacer les origines).
 
 ## Décisions de base
@@ -75,3 +75,4 @@ Règles propres aux assets du « Studio », en complément de [docs/CONVENTIONS_
 16. **Lecture par le site** : `pf_section` repère un objet cliquable ; des objets vides `cam_<section>` donnent les points de caméra. Aucun nom d'objet n'est codé en dur dans le site.
 17. **Pièce** : 3,6 m × 3,6 m, hauteur 2,6 m, dalle de sol de 0,12 m. Deux murs seulement : le mur gauche le long de l'axe Y en x = 0, le mur droit le long de l'axe X en y = 3,6. La surface utile va de (0, 0) à (3,6, 3,6), dessus à z = 0. Les faces intérieures des murs sont en x = 0 et y = 3,6, et leur épaisseur (0,1 m) est à l'extérieur. La dalle passe sous les murs : elle va de (−0,1, 0) à (3,6, 3,7). Vue en 3/4 depuis le coin avant (caméra du côté x > 3,6, y < 0).
 18. **Budgets de la pièce** : 150 000 triangles au plus pour toute la pièce ; `room.glb` final de 5 Mo au plus après optimisation ; moins de 100 appels de dessin.
+19. **Biseaux** (remplace la règle 6) : arêtes vives interdites sur les meubles et les menuiseries. Le biseau est taillé dans la géométrie avec `bmesh.ops.bevel`, avant le calcul des cartes UV ; jamais par le modificateur Bevel, dont le bruit dans les UV change le .glb d'un lancement à l'autre (constaté en A01). Largeur : de 0,005 à 0,02 m selon la taille pour un meuble ; 0,003 m pour une petite pièce (lame de parquet, cadre, croisillon). 2 segments au plus. Seule exception : la scène d'essai d'A00, figée.

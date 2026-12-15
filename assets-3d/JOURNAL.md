@@ -2,6 +2,14 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A02 · Pilier et fenêtre (2026-12-15)
+
+- **Résumé** : pilier en briques dans l'angle du fond (noyau couleur joint, 170 briques en saillie de 0,008 m sur 34 assises, chapeau), fenêtre à 3 × 3 carreaux dans l'ouverture d'A01 (cadre et croisillons d'un seul tenant, vitre émissive qui ne projette pas d'ombre) et appui. L'aperçu montre aussi la pièce d'A01, importée dans `APERCU_A01`. Règle 6 barrée, règle 19 (biseau en bmesh) ajoutée, règle 9 complétée ; fonction `biseauter` dans `lib/outils.py`.
+- **Triangles** : `A02_PILIER_FENETRE` 2 768 / 8 000, dont 2 052 pour `mur_pilier`, 648 pour `mur_fenetre_cadre`, 66 pour `mur_fenetre_appui` et 2 pour `mur_fenetre_vitre`.
+- **Poids** : `export/a02.glb` 204 992 octets (4 nœuds, 4 maillages, 4 matériaux, aucune texture).
+- **Réglage mesuré** : émission de la vitre 0,4 (`#FFF8CB` rendu, contre `#FFF0D2` dans la palette).
+- **Écarts** : faces plaquées contre les murs, le sol ou le noyau retirées ; `apercu()` accepte une liste de collections ; le soleil des aperçus (règle 9) vient de l'avant de la pièce, donc la tache des carreaux n'apparaît pas dans `a02.png` (prouvée par un essai hors du dépôt). Détails dans [le rapport](../docs/rapports/A02.md).
+
 ## A01 · La pièce (2026-12-14)
 
 - **Résumé** : dalle, parquet de 80 lames en quinconce, deux murs, ouverture de la fenêtre (x de 1,5 à 2,9, z de 0,9 à 2,2) et liseré lumineux. L'aperçu gagne un sol réfléchissant, jamais exporté.
