@@ -13,6 +13,7 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
   - `a02_pilier_fenetre.py` : pilier en briques dans l'angle du fond, fenêtre à 3 × 3 carreaux et son appui ; l'aperçu montre aussi la pièce d'A01, importée depuis `export/a01.glb`.
   - `a03_bureau_chaise.py` : bureau blanc et son caisson à 5 tiroirs (les 2 du haut s'ouvrent, objets enfants du bureau, extra `pf_course`), chaise ergonomique dont l'assise pivote, points de caméra `cam_experience` et `cam_cv` et leurs cibles `cible_experience` et `cible_cv` ; l'aperçu montre aussi A01 et A02, importés depuis `export/a01.glb` et `export/a02.glb`.
   - `a04_poste_informatique.py` : écran incurvé cliquable `obj_ecran` (5 fenêtres en relief, pied, bandeau LED) et décor du bureau (tapis, clavier, souris, horloge, pot à crayons, livres), point de caméra `cam_skills` et sa cible `cible_skills` ; l'aperçu montre aussi A01, A02 et A03.
+  - `a05_objets_bureau.py` : objets cliquables posés sur le bureau : lampe-lanterne `obj_lampe` (section `lamp`, sans point de caméra, règle 23), mug `obj_mug` (section `contact`) et carnet de croquis ouvert `obj_carnet` (section `drawing`), dont la page `obj_carnet_page` est un objet enfant qui tourne autour de la reliure (`pf_anim = "page"`, règle 22) ; points de caméra `cam_contact` et `cam_drawing` et leurs cibles ; l'aperçu montre aussi A01 à A04. Fonctions propres au script (la librairie n'a pas changé) : `tube` (tube ouvert le long d'un chemin, pour les anses), `union` (union de traits par une triangulation de Delaunay contrainte, sans recouvrement) et `relief` (dessin en relief, dessus nettoyé puis flancs le long du contour).
 - `scripts/lib/` : librairie commune.
   - `palette.py` : couleurs et conversion sRGB vers linéaire ;
   - `materiaux.py` : un matériau partagé par clé de palette ;
@@ -63,6 +64,10 @@ python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a03.glb mob_bureau 0.
 
 ```bash
 python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a04.glb obj_ecran 0.22 0.5 0.8
+```
+
+```bash
+python3 assets-3d/scripts/lib/lire_glb.py assets-3d/export/a05.glb obj_carnet 0.2 0.0115 0.28
 ```
 
 Pour la commande suivante, lancer `nvm use` avant :

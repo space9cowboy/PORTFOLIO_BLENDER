@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A05 · Objets cliquables du bureau (2026-12-15)
+
+- **Résumé** : trois objets cliquables sur le bureau : lampe-lanterne (bascule jour et nuit, sans déplacement de caméra), mug (section Contact) et carnet de croquis ouvert (section Dessin & 3D), dont une page tourne vraiment autour de la reliure. Quatre dessins en relief (la pièce du Studio, une raquette, un cube, un ballon de basket), lisibles depuis la chaise. Points de caméra du mug et du carnet. Deux règles ajoutées : page qui tourne (22) et section sans caméra (23).
+- **Fichiers créés** : `assets-3d/scripts/a05_objets_bureau.py`, `assets-3d/apercus/a05.png`, `assets-3d/export/a05.glb`, `docs/rapports/A05.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règles 22 et 23), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A05.md](rapports/A05.md)
+
 ## A04 · Poste informatique (2026-12-15)
 
 - **Résumé** : écran incurvé cliquable (section Compétences) à 5 fenêtres en relief, et son décor sur le bureau : tapis, clavier, souris, horloge, pot à crayons, livres. Le site reçoit une cible par point de caméra (`cible_<section>`, règle 20) et la course des tiroirs (`pf_course`, règle 21), ajoutées aussi à A03 sans changer ses maillages ; le point de caméra Expériences d'A03 est baissé à 0,85 m pour que le plateau ne cache plus le haut du premier tiroir.
