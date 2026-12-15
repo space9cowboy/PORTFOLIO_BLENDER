@@ -26,8 +26,8 @@ from apercu import apercu, importer_contexte
 from export import exporter_glb
 from outils import (ajouter_objet, aretes_vives, assembler, biseauter, cellules, collection,
                     collection_propre, dans_une, doublons, extras, faces_contre, lisser,
-                    nouveau, ouvrir_blend, pave, primitives, r6, retirer, triangles_objet,
-                    uv_bake, verifier_budget)
+                    nouveau, ordonner, ouvrir_blend, pave, primitives, r6, retirer,
+                    triangles_objet, uv_bake, verifier_budget)
 
 ETAPE = "A06"
 BUDGET = 3000
@@ -96,39 +96,6 @@ CONTEXTE = [ASSETS / "export" / f"a0{n}.glb" for n in range(1, 6)]
 
 
 # --- Tableau ----------------------------------------------------------------------------
-
-def cle_point(co):
-    return (round(co.x, 6), round(co.y, 6), round(co.z, 6))
-
-
-def ordonner(bm):
-    """Recopie la pièce avec ses sommets et ses faces dans un ordre fixe (coordonnées).
-
-    `bmesh.ops.bevel` ne rend pas toujours ses faces dans le même ordre (constaté sur les
-    coins de la lèvre, après la seconde passe) : sans ce tri, le .glb change d'un
-    lancement à l'autre. Les UV sont refaites par `assembler`.
-    """
-    neuf = nouveau()
-    sommets = {v: neuf.verts.new(v.co) for v in sorted(bm.verts, key=lambda v: cle_point(v.co))}
-
-    def cle_face(f):
-        cles = sorted(cle_point(v.co) for v in f.verts)
-        return (f.material_index, cles)
-
-    for f in sorted(bm.faces, key=cle_face):
-        vs = list(f.verts)
-        k = min(range(len(vs)), key=lambda i: cle_point(vs[i].co))
-        neuve = neuf.faces.new([sommets[v] for v in vs[k:] + vs[:k]])
-        neuve.material_index = f.material_index
-        neuve.smooth = f.smooth
-    for arete in bm.edges:
-        if not arete.smooth:
-            commune = neuf.edges.get([sommets[v] for v in arete.verts])
-            if commune is not None:
-                commune.smooth = False
-    bm.free()
-    return neuf
-
 
 def cadre(o):
     """Cadre chromé : grille de cellules sans la fenêtre de la surface ; faces contre le

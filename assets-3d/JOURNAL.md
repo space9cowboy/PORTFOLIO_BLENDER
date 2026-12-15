@@ -2,6 +2,33 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A07 · Tableau de liège (2026-12-15)
+
+- **Résumé** : tableau de liège cliquable `obj_tableau_liege` (section `projects`) sur le mur droit, entre le pilier et la fenêtre. Il a un cadre en noyer de 0,8 × 0,65 m, profilé de 0,025 m, biseauté à 0,003 m. Son liège en `parquet` est semé de 60 grains plats en `noyer`, tirés avec une graine fixe. Deux fiches punaisées sont des objets enfants que le site décroche (`pf_anim = "fiche"`) :
+  - `obj_tableau_liege_fiche_1` : 9 barres et une courbe à flèche ;
+  - `obj_tableau_liege_fiche_2` : une fenêtre de navigateur à 3 pastilles, avec la pièce en isométrique et sa fenêtre.
+
+  Chaque fiche porte aussi un titre et 3 lignes en vagues, et une punaise à 12 côtés. L'inclinaison est portée par la rotation de l'objet (+2° et −3° autour de Y). Point de caméra `cam_projects` et sa cible. Règle 25 (fiche qui se décroche) ajoutée. `ordonner`, `cle_point`, `ruban` et `union` sont passées dans `lib/outils.py`, sans changer les `.glb` d'A00 à A06. L'aperçu montre A01 à A06, importés dans `APERCU_CONTEXTE`.
+- **Triangles** : `A07_TABLEAU_LIEGE` 1 622 / 4 000, dont :
+  - 405 pour `obj_tableau_liege` : cadre 192, grains 211, liège 2 ;
+  - 601 pour `obj_tableau_liege_fiche_1` : feuille 12, dessins `ecran` 450, courbe et flèche 57, punaise 82 ;
+  - 616 pour `obj_tableau_liege_fiche_2` : feuille 12, dessins `ecran` 490, pastilles et fenêtre 32, punaise 82.
+- **Primitives** : 8 / 8 (tableau 2 : `noyer`, `parquet` ; chaque fiche 3 : `blanc_meuble`, `ecran`, `accent`) ; cumul de la pièce : 54 (A01 à A06) + 8 = 62, moins de 100 (règle 18).
+- **Poids** : `export/a07.glb` 95 208 octets (5 nœuds dont 2 vides, 3 maillages, 5 matériaux, aucune texture).
+- **Origines** (repère de la pièce, Z vertical) : `obj_tableau_liege` (0,914 ; 3,6 ; 1,40), contre le mur, au milieu du bas du cadre, sans rotation ; `obj_tableau_liege_fiche_1` (0,729 ; 3,583 ; 1,725), centre du dos, rotation Y +2° ; `obj_tableau_liege_fiche_2` (1,099 ; 3,583 ; 1,725), rotation Y −3° ; `cam_projects` (0,914 ; 2,35 ; 1,725) ; `cible_projects` (0,914 ; 3,585 ; 1,725).
+- **Écarts** :
+  - feuilles sans biseau (2 mm d'épaisseur) ;
+  - barres centrées sur u = −0,108 + 0,027 k : elles vont de −0,115 à 0,115 ;
+  - coordonnées de la fenêtre, du titre et des lignes prises sur l'axe des traits ;
+  - titre et lignes en `ecran` ;
+  - pointe de la flèche 12 mm au-delà de (0,100 ; 0,140) ;
+  - grains de largeur réelle 4,0 à 8,5 mm (tirage rejeté hors de 4 à 9 mm) ;
+  - punaise en léger tronc de cône puis bord adouci, dessus plat ;
+  - traits plats réunis par `union` puis nettoyés comme le dessus d'un relief d'A05 ;
+  - image (c bis) ajoutée, (d) rendue sans les faces arrière.
+
+  Détails dans [le rapport](../docs/rapports/A07.md).
+
 ## A06 · Tableau blanc (2026-12-15)
 
 - **Résumé** : tableau blanc cliquable `obj_tableau_blanc` (section `about`) sur le mur gauche, au-dessus du bureau : cadre chromé de 1,2 × 0,66 m, surface blanche, rebord chromé en L, 3 feutres (`ecran`, `accent`, `plante`) et une brosse posés sur le rebord. Écriture `obj_tableau_blanc_ecriture`, objet enfant d'une seule primitive (`pf_anim = "ecriture"`) : 21 traits plats rangés dans l'ordre du tracé (titre de 3 mots en vagues, soulignement, 3 lignes avec case, coche et mots, pyramide et ses 2 séparations), pour que le site la fasse apparaître triangle après triangle. Point de caméra `cam_about` et sa cible. Règle 24 (écriture qui se trace) ajoutée. L'aperçu montre A01 à A05, importés dans `APERCU_CONTEXTE`. Librairie inchangée.

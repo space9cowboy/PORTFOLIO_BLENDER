@@ -19,13 +19,12 @@ sys.path.insert(0, str(ASSETS / "scripts" / "lib"))
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
-from mathutils.geometry import delaunay_2d_cdt
 
 from apercu import apercu, importer_contexte
 from export import exporter_glb
 from outils import (ajouter_objet, assembler, collection, collection_propre, dans_une,
                     doublons, extras, lisser, nouveau, ouvrir_blend, pave, primitives, r6,
-                    triangles_objet, uv_bake, verifier_budget)
+                    ruban, triangles_objet, union, uv_bake, verifier_budget)
 
 ETAPE = "A05"
 BUDGET = 6000
@@ -75,7 +74,6 @@ PAGE = ((0.426, 0.614), (2.7515, 2.883), (0.7625, 0.7635))
 RELIEF = 0.0005                                 # dessins en relief
 MARGE_DESSIN = 0.01                             # des bords de la page
 TRAIT, TRAIT_FORT = 0.002, 0.0025               # largeur des traits (arêtes, contours)
-ECHELLE_CDT = 1000.0                            # triangulation calculée en millimètres
 SOUDURE = 1e-6                                  # sommets du dessus soudés à 1 µm près
 
 # Dessin 1 (bloc de gauche) : la pièce du Studio en isométrique, unité = côté de la pièce.
@@ -342,60 +340,6 @@ def droites(lignes, largeur):
             bouts[(round(p[0], 7), round(p[1], 7))] = p
     polys += [pastille(p, largeur) for _, p in sorted(bouts.items())]
     return polys
-
-
-def ruban(points, largeur, ferme):
-    """Trait le long d'une ligne brisée (raccords en onglet) : un quadrilatère par
-    segment, sans recouvrement entre eux."""
-    n = len(points)
-    h = largeur / 2
-    P = [Vector(p) for p in points]
-    decal = []
-    for k in range(n):
-        if not ferme and k == 0:
-            t = (P[1] - P[0]).normalized()
-            m, l = Vector((-t.y, t.x)), 1.0
-        elif not ferme and k == n - 1:
-            t = (P[-1] - P[-2]).normalized()
-            m, l = Vector((-t.y, t.x)), 1.0
-        else:
-            t1 = (P[k] - P[k - 1]).normalized()
-            t2 = (P[(k + 1) % n] - P[k]).normalized()
-            n1, n2 = Vector((-t1.y, t1.x)), Vector((-t2.y, t2.x))
-            m = (n1 + n2).normalized()
-            l = 1.0 / m.dot(n1)
-        decal.append((P[k] - m * h * l, P[k] + m * h * l))
-    polys = []
-    for k in range(n if ferme else n - 1):
-        (a0, a1), (b0, b1) = decal[k], decal[(k + 1) % n]
-        polys.append([a0, b0, b1, a1])
-    return polys
-
-
-def union(polygones):
-    """Union des polygones (u, v) : triangles sans recouvrement, sens trigonométrique.
-
-    Triangulation de Delaunay contrainte complète (calculée en millimètres), dont on
-    garde les triangles contenus dans au moins un polygone : chaque point du dessin n'est
-    couvert qu'une fois, même là où deux traits se croisent. Les triangles aplatis sont
-    gardés ici (les retirer ouvrirait de faux bords) ; `relief` les nettoie.
-    """
-    sommets, faces = [], []
-    for poly in polygones:
-        debut = len(sommets)
-        sommets += [Vector((r6(p[0]) * ECHELLE_CDT, r6(p[1]) * ECHELLE_CDT)) for p in poly]
-        aire = sum(poly[i][0] * poly[(i + 1) % len(poly)][1]
-                   - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
-        idx = list(range(debut, len(sommets)))
-        faces.append(idx if aire > 0 else idx[::-1])
-    co, _, tris, _, _, origines = delaunay_2d_cdt(sommets, [], faces, 0, 1e-6)
-    pts = [Vector((c.x / ECHELLE_CDT, c.y / ECHELLE_CDT)) for c in co]
-    gardes = []
-    for tri, orig in zip(tris, origines):
-        if orig:
-            a, b, c = (pts[i] for i in tri)
-            gardes.append(tuple(tri) if (b - a).cross(c - a) >= 0 else (tri[0], tri[2], tri[1]))
-    return pts, gardes
 
 
 def relief(polygones, repere, origine, index_mat):
