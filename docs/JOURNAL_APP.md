@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A12 · Décor (2026-12-16)
+
+- **Résumé** : neuf objets de décor fixes, qui ne sont ni cliquables ni animés : un tapis devant la chaise, une grande plante dans l'angle avant gauche, une sansevière, une lampe champignon et un petit robot sur le meuble à vinyles, un vase beige sur la bibliothèque, un vase orange à tiges sèches sur l'appui de fenêtre, une plante grasse sur le bureau, et un petit ampli au sol, devant la basse. Les feuilles sont placées au lancer de rayons, sans hasard. Règle 32 ajoutée : le décor fixe est regroupé par matériau, et la pièce compte 80 appels de dessin. Décision de Loïc : l'ampli, demandé en plus du prompt, est un 9e objet ; le plafond passe de 21 à 24 primitives ; posé devant les guitares, il cache un peu le bas du porte-guitare depuis la vue des guitares (exception acceptée). Erratum A11 : le meuble à vinyles est caché à 4,8 % en isométrique, mesuré en pixels.
+- **Fichiers créés** : `assets-3d/scripts/a12_decor.py`, `assets-3d/apercus/a12.png`, `assets-3d/export/a12.glb`, `docs/rapports/A12.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 32), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A12.md](rapports/A12.md)
+
 ## A11 · Coin musique et sport (2026-12-16)
 
 - **Résumé** : coin des passions à droite du meuble à vinyles, contre le mur du fond. Un porte-guitare au sol porte une basse 5 cordes, une guitare électrique et une guitare acoustique ; l'ensemble forme un seul objet cliquable (section Musique, vue « guitares »), et seules les cordes de l'acoustique sont un objet à part, qui vibre. Une raquette posée au sol, penchée contre le meuble à vinyles, bascule au clic (section Tennis). Un ballon de basket posé devant le porte-guitare rebondit (section Basket). Trois points de caméra. Règles 28 à 31 ajoutées : cordes qui vibrent, objet qui bascule, ballon qui rebondit, vue propre. `catmull_rom` passe dans la librairie. Décisions de Loïc : le meuble à vinyles d'A10 est décalé de 0,75 m vers la gauche (`a10.glb` et `a10.png` refaits) ; le porte-guitare est placé à côté de lui, le long du mur du fond ; depuis `cam_cv`, la raquette peut cacher un peu du meuble.
