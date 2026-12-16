@@ -2,6 +2,33 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A09 · Étagère flottante (2026-12-15)
+
+- **Résumé** : étagère flottante `deco_etagere` (décor : `pf_asset = "A09"` seulement, ni `pf_section`, ni `pf_anim`, ni caméra) sur le mur gauche, entre l'écran et le tableau blanc. Tout est dans un seul objet, qui tient dans x 0–0,2469, y 1,6108–2,90, z 1,018–1,63 :
+  - planche en `noyer` (x 0–0,20, y 1,70–2,90, z 1,36–1,395), biseau de 0,005 m à 2 segments, face contre le mur retirée ;
+  - trait de LED en `led` sous la planche (x 0,180–0,198, y 1,74–2,86, z 1,350–1,360), sans face du dessus, sans biseau ;
+  - 5 livres debout (y 2,02 à 2,204, jeu de 4 mm) et 3 livres couchés empilés (y 2,31–2,53), faits avec `livre`, biseau de 0,003 m ;
+  - vase noir en `ecran`, fait avec `tour`, 24 côtés, profil conseillé, intérieur creux ;
+  - pothos : pot évasé en `blanc_meuble` (24 côtés) et terre en `noyer` 0,010 m sous le bord, 4 tiges en tubes à 6 côtés (rayon 0,003 à 0,002 m) le long de courbes de Catmull-Rom par les points du prompt, sans décalage ; 53 feuilles en cœur, volumes fermés de 0,001 m pliés de 12° le long de la nervure : 14, 11, 12 et 6 sur les tiges, et une touffe de 10 au-dessus du pot.
+
+  `livre` (avec `DEBOUT_ROT` et `COUCHE_ROT`) et `tour` sont passées d'a08 dans `lib/outils.py`, sans changer les `.glb` d'A00 à A08. L'aperçu montre A01 à A08, importés dans `APERCU_CONTEXTE`.
+- **Triangles** : `A09_ETAGERE_FLOTTANTE` 5 904 / 10 000 (visé : moins de 6 000), dont :
+  - par partie : planche et LED 76, livres 804, vase 504, pothos 4 520 (pot et terre 216, tiges 1 548, feuilles 2 756) ;
+  - par matériau : `plante` 4 586, `ecran` 694, `blanc_meuble` 524, `noyer` 90, `led` 10.
+- **Primitives** : 5 / 5 ; cumul de la pièce : 75 (A01 à A08) + 5 = 80, moins de 100 (règle 18).
+- **Poids** : `export/a09.glb` 319 684 octets (1 nœud, 1 maillage, 5 matériaux, aucune texture). Empreinte `010a087e…`.
+- **Origine** (repère de la pièce, Z vertical, aucune rotation) : `deco_etagere` (0 ; 2,30 ; 1,36), contre le mur, au milieu du dessous de la planche.
+- **Écarts** :
+  - feuilles sans biseau (exception à la règle 19 prévue par le prompt), trait de LED, vase et pot sans biseau, comme les vases d'A08 ;
+  - les 53 feuilles comptent la touffe (43 sur les tiges + 10) ;
+  - 14 feuilles tournées (variantes fixes jusqu'à 100°) pour ne rien traverser ; aucune retirée, aucune tige décalée ;
+  - 5 feuilles touchent leur propre tige près de l'attache (11,1 mm au plus) ;
+  - en vue isométrique, 18 points sur 672 de la face avant de la LED (y 1,8025–1,8275) sont cachés par la tige 4 et ses feuilles, dont 3 par la tige elle-même ;
+  - faces du biseau des livres remises à la couleur de leur couverture (`couvrir`) : `biseauter` les met en `noyer` (index 0). Le même défaut existe dans `a08.glb`, non corrigé (question ouverte) ;
+  - pages en retrait en haut seulement (`RETRAIT_FOND` nul), comme A08.
+
+  Détails dans [le rapport](../docs/rapports/A09.md).
+
 ## A08 · Bibliothèque colonne (2026-12-15)
 
 - **Résumé** : bibliothèque colonne cliquable `mob_bibliotheque` (section `education`), contre le mur gauche, à gauche du bureau : x 0–0,30, y 0,75–1,35, z 0–1,90. Elle est en `noyer` : montants et tablettes de 0,025 m, fond de 0,012 m, plinthe en retrait de 0,02 m, biseau de 0,005 m à 2 segments. Ses 5 niches font 0,338 m de haut. Le meuble, les livres fixes et les petits objets forment un seul maillage :

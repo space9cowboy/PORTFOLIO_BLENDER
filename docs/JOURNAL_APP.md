@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A09 · Étagère flottante (2026-12-15)
+
+- **Résumé** : étagère flottante en noyer sur le mur gauche, entre l'écran et le tableau blanc, avec un trait de LED dessous, 8 livres (5 debout, 3 couchés), un vase noir et un pothos dont les tiges retombent à gauche de l'écran. C'est un décor : rien n'y est cliquable, et tout tient dans un seul objet de 5 primitives. Deux fonctions d'A08 (`livre` et `tour`) passent dans la librairie, sans changer les `.glb` d'A00 à A08. Aucune règle ajoutée.
+- **Fichiers créés** : `assets-3d/scripts/a09_etagere_flottante.py`, `assets-3d/apercus/a09.png`, `assets-3d/export/a09.glb`, `docs/rapports/A09.md`.
+- **Fichiers modifiés** : `assets-3d/scripts/lib/outils.py`, `assets-3d/scripts/a08_bibliotheque.py`, `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A09.md](rapports/A09.md)
+
 ## A08 · Bibliothèque colonne (2026-12-15)
 
 - **Résumé** : bibliothèque colonne cliquable (section Formation et langues) contre le mur gauche, à gauche du bureau, avec 5 niches garnies : livres, dictionnaires en série, vases, réveil sur 17 h 30 et bougie allumée. Quatre livres-diplômes, reconnaissables à leurs filets et à leur sceau, sont des objets enfants que le site pourra faire sortir un par un. Point de caméra de la bibliothèque. Règle 26 ajoutée : livre qui sort. Décision de Loïc : la bibliothèque peut cacher le bout gauche du bureau en vue isométrique.
