@@ -24,9 +24,10 @@ from mathutils.bvhtree import BVHTree
 
 from apercu import apercu, importer_contexte
 from export import exporter_glb
-from outils import (COUCHE_ROT, DEBOUT_ROT, assembler, collection, collection_propre, couvrir,
-                    dans, doublons, extras, lisser, livre, nouveau, ordonner, ouvrir_blend, pave,
-                    primitives, r6, tour, triangles_objet, uv_bake, verifier_budget)
+from outils import (COUCHE_ROT, DEBOUT_ROT, assembler, catmull_rom, collection,
+                    collection_propre, couvrir, dans, doublons, extras, lisser, livre, nouveau,
+                    ordonner, ouvrir_blend, pave, primitives, r6, tour, triangles_objet, uv_bake,
+                    verifier_budget)
 
 ETAPE = "A09"
 BUDGET = 10000
@@ -237,28 +238,12 @@ def pot(o):
 
 # --- Tiges ----------------------------------------------------------------------------------
 
-def catmull_rom(points):
-    """Courbe lisse qui passe par les points (Catmull-Rom uniforme, bouts doublés), en
-    polyligne dense (CR_PAS points par segment)."""
-    P = [Vector(p) for p in points]
-    Q = [P[0]] + P + [P[-1]]
-    res = []
-    for i in range(1, len(Q) - 2):
-        p0, p1, p2, p3 = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]
-        for k in range(CR_PAS):
-            t = k / CR_PAS
-            res.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
-                              + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t))
-    res.append(P[-1])
-    return res
-
-
 class Tige:
     """Chemin d'une tige : polyligne dense, abscisse curviligne, points et tangentes."""
 
     def __init__(self, points, decalage):
         d = Vector(decalage)
-        dense = catmull_rom([Vector(p) + d for p in points])
+        dense = catmull_rom([Vector(p) + d for p in points], CR_PAS)
         t0 = (dense[1] - dense[0]).normalized()
         self.dense = [dense[0] - t0 * TIGE_ENFONCE] + dense
         self.s = [0.0]

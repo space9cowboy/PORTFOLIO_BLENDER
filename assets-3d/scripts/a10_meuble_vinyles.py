@@ -1,4 +1,6 @@
 """A10 : meuble bas à vinyles contre le mur droit, sous la fenêtre (section music).
+Depuis A11, le meuble entier est décalé de DECALAGE_X (0,75 m vers la gauche) pour laisser
+la place au porte-guitare : il sort en partie de sous la fenêtre.
 
 Meuble `mob_meuble_vinyles` en noyer à 4 niches (pochettes de vinyles dans les niches 1, 2
 et 4, livres dans la niche 3), avec, posés dessus, une enceinte, une platine (pieds,
@@ -44,6 +46,10 @@ CLES_DISQUE = ["ecran", "accent"]
 D_ECRAN, D_ACCENT = range(2)
 
 # --- Meuble (repère de la pièce, règle 17 ; mur droit, face intérieure en y = 3,60) ------
+# Les cotes de ce fichier sont celles du meuble construit sous la fenêtre (A10). Décision
+# d'A11 : le meuble, son disque, ses caméras et ses zones de contrôle sont ensuite décalés de
+# DECALAGE_X le long du mur ; la géométrie, construite autour d'ORIGINE, ne change pas.
+DECALAGE_X = -0.75
 ORIGINE = Vector((2.20, 3.60, 0.0))             # au sol, contre le mur, milieu de la largeur
 EXT_X, EXT_Y, EXT_Z = (1.40, 3.00), (3.22, 3.60), (0.0, 0.465)
 MONTANT = 0.024
@@ -147,8 +153,18 @@ BANDE_VIDE = (0.021, 0.010)                     # centre (côté y négatif), la
 BOITE_A10 = (EXT_X, EXT_Y, (0.0, 0.79))
 LIBRE = ((2.52, 2.98), DESSUS[1])               # rien au-dessus du meuble ici (A12)
 
+
+def decale(x):
+    """Abscisse (ou intervalle d'abscisses) après le décalage d'A11."""
+    if isinstance(x, tuple):
+        return tuple(r6(v + DECALAGE_X) for v in x)
+    return r6(x + DECALAGE_X)
+
 # --- Point de caméra (règles 16 et 20) ----------------------------------------------------
-CAMERAS = {"cam_music": (2.20, 2.00, 1.22), "cible_music": (2.20, 3.40, 0.43)}
+# Cotes d'avant le décalage d'A11 (points_camera les décale). cam_music est en plus poussée de
+# 0,15 m vers x positif : décalée seule, le dossier de la chaise (A03) cachait le bout gauche
+# du meuble.
+CAMERAS = {"cam_music": (2.35, 2.00, 1.22), "cible_music": (2.20, 3.40, 0.43)}
 
 # Aperçu : A01 à A09.
 CONTEXTE = [ASSETS / "export" / f"a0{n}.glb" for n in range(1, 10)]
@@ -491,8 +507,8 @@ def disque(parent, col):
 
 def points_camera(col):
     """Objets vides `cam_music` et `cible_music` (règle 20), sans rotation."""
-    for nom, position in CAMERAS.items():
-        vide = ajouter_objet(nom, None, position, col)
+    for nom, (x, y, z) in CAMERAS.items():
+        vide = ajouter_objet(nom, None, (decale(x), y, z), col)
         vide.empty_display_size = 0.15
 
 
@@ -512,13 +528,14 @@ def verifier_placement(meuble_, disque_):
     """Tout tient dans BOITE_A10, rien au-dessus du dessus dans la zone libre ; origines,
     rotations ; disque fermé."""
     bpy.context.view_layer.update()
+    boite = (decale(BOITE_A10[0]), *BOITE_A10[1:])
     for obj in (meuble_, disque_):
         pts = [obj.matrix_world @ v.co for v in obj.data.vertices]
         mini = [min(p[i] for p in pts) for i in range(3)]
         maxi = [max(p[i] for p in pts) for i in range(3)]
         dedans = all(a - 1e-6 <= lo and hi <= b + 1e-6
-                     for (a, b), lo, hi in zip(BOITE_A10, mini, maxi))
-        (x0, x1), z_max = LIBRE
+                     for (a, b), lo, hi in zip(boite, mini, maxi))
+        (x0, x1), z_max = decale(LIBRE[0]), LIBRE[1]
         libre = sum(1 for p in pts if x0 < p.x < x1 and p.z > z_max + 1e-6)
         o = obj.matrix_world.translation
         rot = tuple(round(v, 6) for v in obj.matrix_world.to_euler())
@@ -530,7 +547,8 @@ def verifier_placement(meuble_, disque_):
             raise RuntimeError(f"ERREUR : {obj.name} sort de sa boîte ou de la zone permise")
         if any(rot):
             raise RuntimeError(f"ERREUR : {obj.name} est tourné")
-    if (disque_.matrix_world.translation - DISQUE_ORIGINE).length > 1e-9:
+    attendue = Vector((decale(DISQUE_ORIGINE.x), DISQUE_ORIGINE.y, DISQUE_ORIGINE.z))
+    if (disque_.matrix_world.translation - attendue).length > 1e-6:
         raise RuntimeError("ERREUR : origine du disque mal placée")
     ok, n = ferme(disque_)
     print(f"Disque fermé (chaque arête de l'anneau dans 2 faces) : {'oui' if ok else 'NON'} "
@@ -550,6 +568,9 @@ def main():
 
     meuble_, tris, compte, bas_tete = meuble(col)
     disque_ = disque(meuble_, col)
+    meuble_.location.x = decale(meuble_.location.x)     # le disque, enfant, suit
+    print(f"Décalage d'A11 : meuble et disque déplacés de {DECALAGE_X} m en x ; meuble de "
+          f"x = {decale(EXT_X[0])} à {decale(EXT_X[1])}")
     points_camera(col_cam)
 
     maillages = sorted(col.all_objects, key=lambda o: o.name)

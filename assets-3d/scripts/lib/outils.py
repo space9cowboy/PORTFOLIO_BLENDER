@@ -634,3 +634,23 @@ def couvrir(bm, idx, idx_biseau=0):
         if f.material_index == idx_biseau:
             f.material_index = idx
     return bm
+
+
+# --- Ajout d'A11 -------------------------------------------------------------------
+# `catmull_rom` vient d'a09_etagere_flottante.py, qui l'importe ; le pas devient un argument.
+# a07_tableau_liege.py garde sa fonction du même nom, qui renvoie autre chose.
+
+def catmull_rom(points, pas):
+    """Courbe lisse qui passe par les points (Catmull-Rom uniforme, bouts doublés), en
+    polyligne dense (`pas` points par segment)."""
+    P = [Vector(p) for p in points]
+    Q = [P[0]] + P + [P[-1]]
+    res = []
+    for i in range(1, len(Q) - 2):
+        p0, p1, p2, p3 = Q[i - 1], Q[i], Q[i + 1], Q[i + 2]
+        for k in range(pas):
+            t = k / pas
+            res.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                              + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t))
+    res.append(P[-1])
+    return res
