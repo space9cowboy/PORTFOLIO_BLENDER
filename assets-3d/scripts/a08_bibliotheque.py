@@ -26,7 +26,7 @@ from mathutils import Matrix, Vector
 from apercu import apercu, importer_contexte
 from export import exporter_glb
 from outils import (COUCHE_ROT, DEBOUT_ROT, ajouter_objet, assembler, collection,
-                    collection_propre, cylindre, dans_une, doublons, extras, livre,
+                    collection_propre, couvrir, cylindre, dans_une, doublons, extras, livre,
                     lisser, nouveau, ordonner, ouvrir_blend, piece, primitives, r6, tour,
                     triangles_objet, union, uv_bake, verifier_budget)
 
@@ -209,15 +209,15 @@ def fixes_debout(o):
     pieces, liste = [], []
     for niche, y0, ep, h, prof, dos, cle in DEBOUT:
         z0 = NICHES[niche - 1]
-        pieces.append(livre((dos, y0, z0), DEBOUT_ROT, prof, ep, h, FIXE_COUV,
-                            FIXE_RETRAIT_HAUT, FIXE_RETRAIT_FOND, FIXE_BISEAU, INDEX[cle],
-                            BLANC, False, "h", o))
+        pieces.append(couvrir(livre((dos, y0, z0), DEBOUT_ROT, prof, ep, h, FIXE_COUV,
+                                    FIXE_RETRAIT_HAUT, FIXE_RETRAIT_FOND, FIXE_BISEAU,
+                                    INDEX[cle], BLANC, False, "h", o), INDEX[cle]))
         liste.append((niche, y0, r6(y0 + ep), z0, h, dos, prof, cle))
     z0 = NICHES[2]
     for n, y0 in enumerate(DICO_Y0, 1):
-        pieces.append(livre((DICO_DOS, y0, z0), DEBOUT_ROT, DICO_PROF, DICO_EP, DICO_HAUT,
-                            FIXE_COUV, FIXE_RETRAIT_HAUT, FIXE_RETRAIT_FOND, FIXE_BISEAU,
-                            PLANTE, BLANC, False, "h", o))
+        pieces.append(couvrir(livre((DICO_DOS, y0, z0), DEBOUT_ROT, DICO_PROF, DICO_EP,
+                                    DICO_HAUT, FIXE_COUV, FIXE_RETRAIT_HAUT, FIXE_RETRAIT_FOND,
+                                    FIXE_BISEAU, PLANTE, BLANC, False, "h", o), PLANTE))
         liste.append((3, y0, r6(y0 + DICO_EP), z0, DICO_HAUT, DICO_DOS, DICO_PROF, "plante"))
         filets = nouveau()
         x = r6(DICO_DOS + DEVANT - o.x)
@@ -235,9 +235,9 @@ def fixes_couches(o):
     hauteur = {}
     for niche, y1, long_, ep, prof, dos, cle in COUCHES:
         z0 = hauteur.get(niche, NICHES[niche - 1])
-        pieces.append(livre((dos, y1, z0), COUCHE_ROT, prof, ep, long_, FIXE_COUV,
-                            FIXE_RETRAIT_HAUT, FIXE_RETRAIT_FOND, FIXE_BISEAU, INDEX[cle],
-                            BLANC, False, "t", o))
+        pieces.append(couvrir(livre((dos, y1, z0), COUCHE_ROT, prof, ep, long_, FIXE_COUV,
+                                    FIXE_RETRAIT_HAUT, FIXE_RETRAIT_FOND, FIXE_BISEAU,
+                                    INDEX[cle], BLANC, False, "t", o), INDEX[cle]))
         liste.append((niche, r6(y1 - long_), y1, z0, ep, dos, prof, cle))
         hauteur[niche] = r6(z0 + ep)
     return pieces, liste

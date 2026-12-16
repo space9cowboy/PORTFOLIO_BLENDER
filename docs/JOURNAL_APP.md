@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A10 · Meuble bas et vinyles (2026-12-16)
+
+- **Résumé** : meuble bas à vinyles cliquable (section Musique) contre le mur droit, sous la fenêtre : 4 niches garnies de 59 pochettes et de 7 livres, et posées dessus, une enceinte, une platine et une pochette exposée, en un seul maillage. Le disque de la platine est un objet enfant que le site fera tourner (règle 27 ajoutée : disque qui tourne). Point de caméra de la section Musique. `couvrir` passe dans la librairie, et le liseré noyer des livres fixes d'A08 est corrigé (`a08.glb` et `a08.png` refaits).
+- **Fichiers créés** : `assets-3d/scripts/a10_meuble_vinyles.py`, `assets-3d/apercus/a10.png`, `assets-3d/export/a10.glb`, `docs/rapports/A10.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 27), `assets-3d/scripts/lib/outils.py`, `assets-3d/scripts/a08_bibliotheque.py`, `assets-3d/scripts/a09_etagere_flottante.py`, `assets-3d/export/a08.glb`, `assets-3d/apercus/a08.png`, `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A10.md](rapports/A10.md)
+
 ## A09 · Étagère flottante (2026-12-15)
 
 - **Résumé** : étagère flottante en noyer sur le mur gauche, entre l'écran et le tableau blanc, avec un trait de LED dessous, 8 livres (5 debout, 3 couchés), un vase noir et un pothos dont les tiges retombent à gauche de l'écran. C'est un décor : rien n'y est cliquable, et tout tient dans un seul objet de 5 primitives. Deux fonctions d'A08 (`livre` et `tour`) passent dans la librairie, sans changer les `.glb` d'A00 à A08. Aucune règle ajoutée.

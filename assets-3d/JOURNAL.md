@@ -2,6 +2,35 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A10 · Meuble bas et vinyles (2026-12-16)
+
+- **Résumé** : meuble bas à vinyles cliquable `mob_meuble_vinyles` (section `music`), contre le mur droit, sous la fenêtre : x 1,40–3,00, y 3,22–3,60, z 0–0,465 ; avec ce qui est posé dessus, il monte à 0,7786 m. Il est en `noyer` : 5 montants de 0,024 m, tablette basse, dessus, fond de 0,012 m, plinthe en retrait de 0,02 m, biseau de 0,005 m à 2 segments. Ses 4 niches font 0,37 × 0,35 m. Le meuble et tout ce qu'il porte forment un seul maillage :
+  - niches 1, 2 et 4 : 27, 18 et 14 pochettes de vinyles (plaques de 0,315 m, biseau de 0,001 m), une avancée de 0,03 m dans les niches 1 et 4 ;
+  - niche 3 : 4 livres debout et 3 couchés, faits avec `livre` ;
+  - sur le dessus : une enceinte en `blanc_meuble` et ses deux haut-parleurs, une platine (pieds, caisson, plateau, axe, colonne, bras fixe, contrepoids, tête de lecture à 1,5 mm du disque, bouton), et une pochette exposée penchée de 7° contre le mur (disque et trois bandes plats). Rien entre x = 2,52 et 2,98 au-dessus du dessus (place gardée pour A12).
+
+  Le disque `mob_meuble_vinyles_disque` est un objet enfant (`pf_anim = "rotation"`, règle 27 ajoutée). C'est un anneau fermé de 0,150 m de rayon, percé pour l'axe. Son étiquette en `accent` est coupée par une bande vide qui rend la rotation visible. Il est exporté à l'arrêt. Point de caméra `cam_music` et sa cible. `couvrir` passe d'a09 dans `lib/outils.py`, avec un argument `idx_biseau`. L'aperçu montre A01 à A09, importés dans `APERCU_CONTEXTE`.
+- **Reprise d'A08** : `couvrir` est appliquée aux 18 livres fixes de `mob_bibliotheque`. Le liseré `noyer` de leur biseau disparaît : `noyer` passe de 1 820 à 1 116 triangles (704 triangles vont à `plante` 350, `accent` 198, `blanc_meuble` 156). Le reste ne change pas : triangles (5 444), primitives (13), nœuds (7), extras, origines et positions des sommets. `a08.glb` fait 304 996 octets (+4, longueurs des accesseurs), empreinte `f96f29bb…`, identique sur trois lancements. A00 à A07 et A09, rejoués hors du dépôt, redonnent leurs `.glb` à l'octet.
+- **Triangles** : `A10_MEUBLE_VINYLES` 4 769 / 15 000 (visé : moins de 9 000), dont :
+  - par partie : structure 552, pochettes 1 770, livres 708, enceinte 450, platine 710, pochette exposée 80, disque 499 ;
+  - `mob_meuble_vinyles` 4 270 : `noyer` 552, `blanc_meuble` 976, `accent` 704, `plante` 640, `ecran` 1 398 ;
+  - `mob_meuble_vinyles_disque` 499 : `ecran` 384, `accent` 115.
+- **Primitives** : 7 / 7 (meuble 5, disque 2) ; cumul de la pièce : 80 (A01 à A09) + 7 = 87, moins de 100 (règle 18).
+- **Poids** : `export/a10.glb` 341 928 octets (4 nœuds dont 2 vides, 2 maillages, 5 matériaux, aucune texture). Empreinte `ea8d3eb9…`.
+- **Origines** (repère de la pièce, Z vertical, aucune rotation) :
+  - `mob_meuble_vinyles` (2,20 ; 3,60 ; 0) ;
+  - `mob_meuble_vinyles_disque` (1,855 ; 3,405 ; 0,538), sur l'axe, au niveau du dessous ;
+  - `cam_music` (2,20 ; 2,00 ; 1,22) ; `cible_music` (2,20 ; 3,40 ; 0,43).
+- **Écarts** :
+  - niche 2 : 18 pochettes, comme le prompt l'annonce. La limite est traitée comme exclue : avec « au plus 2,065 » inclus, une 19e pochette finirait juste en x = 2,065 ;
+  - pochettes biseautées à 0,001 m (exception à la règle 19, prévue par le prompt) ; la pochette exposée et la tête de lecture aussi ;
+  - pieds, plateau, axe, colonne et sa base, bras, contrepoids, bouton, haut-parleurs et disque sans biseau : ce sont des pièces de révolution ;
+  - haut-parleurs posés à 0,01 mm devant la face de l'enceinte (comme `JEU_FACE` d'A08) : sans ce jeu, la face du caisson, en flottants 32 bits, les traversait ;
+  - plinthe épaisse comme un montant (0,024 m) ; bras droit et horizontal à z = 0,553 ; contrepoids de 0,034 à 0,056 m derrière la colonne ; dimensions de la tête et des haut-parleurs choisies dans les limites du prompt ;
+  - pieds ouverts en haut et en bas (sous le caisson, dont le dessous reste complet, et sur le dessus du meuble).
+
+  Détails dans [le rapport](../docs/rapports/A10.md).
+
 ## A09 · Étagère flottante (2026-12-15)
 
 - **Résumé** : étagère flottante `deco_etagere` (décor : `pf_asset = "A09"` seulement, ni `pf_section`, ni `pf_anim`, ni caméra) sur le mur gauche, entre l'écran et le tableau blanc. Tout est dans un seul objet, qui tient dans x 0–0,2469, y 1,6108–2,90, z 1,018–1,63 :

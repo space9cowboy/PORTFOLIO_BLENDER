@@ -24,8 +24,8 @@ from mathutils.bvhtree import BVHTree
 
 from apercu import apercu, importer_contexte
 from export import exporter_glb
-from outils import (COUCHE_ROT, DEBOUT_ROT, assembler, collection, collection_propre, dans,
-                    doublons, extras, lisser, livre, nouveau, ordonner, ouvrir_blend, pave,
+from outils import (COUCHE_ROT, DEBOUT_ROT, assembler, collection, collection_propre, couvrir,
+                    dans, doublons, extras, lisser, livre, nouveau, ordonner, ouvrir_blend, pave,
                     primitives, r6, tour, triangles_objet, uv_bake, verifier_budget)
 
 ETAPE = "A09"
@@ -187,16 +187,6 @@ def planche(o):
 def trait_led(o):
     """Trait de LED sous la planche ; sa face du dessus, contre la planche, est retirée."""
     return pave(TRAIT_LED, o, index_mat=LED, cachees=lambda p: dans(p, PLANCHE))
-
-
-def couvrir(bm, idx):
-    """Faces du biseau d'un livre : `biseauter` ne passe pas de matériau à
-    `bmesh.ops.bevel`, qui leur donne l'index 0 (`noyer` ici) ; elles reprennent la couleur
-    de la couverture. Aucun livre n'a de `noyer`."""
-    for f in bm.faces:
-        if f.material_index == NOYER:
-            f.material_index = idx
-    return bm
 
 
 def livres(o):
