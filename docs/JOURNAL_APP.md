@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A13 · Easter egg QA (2026-12-16)
+
+- **Résumé** : cinq petits bugs cachés dans la pièce, en forme de coccinelle générique, prêts à être animés et attrapés par le site : un sur le tapis, un sur le pilier en briques, un sur le flanc de la bibliothèque (les trois se voient dans la vue d'ensemble), un sur le mur gauche sous l'étagère flottante et un au fond de la niche de droite du meuble à vinyles (invisibles dans la vue d'ensemble ; le premier se voit depuis les vues Compétences et Formation, et à peine depuis la vue CV, le second depuis la vue Musique). Règle 33 ajoutée : bug caché (`pf_bug`, `pf_anim = "insecte"`, `pf_course`). La pièce passe à 90 appels de dessin.
+- **Fichiers créés** : `assets-3d/scripts/a13_easter_egg.py`, `assets-3d/apercus/a13.png`, `assets-3d/export/a13.glb`, `docs/rapports/A13.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règle 33), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A13.md](rapports/A13.md)
+
 ## A12 · Décor (2026-12-16)
 
 - **Résumé** : neuf objets de décor fixes, qui ne sont ni cliquables ni animés : un tapis devant la chaise, une grande plante dans l'angle avant gauche, une sansevière, une lampe champignon et un petit robot sur le meuble à vinyles, un vase beige sur la bibliothèque, un vase orange à tiges sèches sur l'appui de fenêtre, une plante grasse sur le bureau, et un petit ampli au sol, devant la basse. Les feuilles sont placées au lancer de rayons, sans hasard. Règle 32 ajoutée : le décor fixe est regroupé par matériau, et la pièce compte 80 appels de dessin. Décision de Loïc : l'ampli, demandé en plus du prompt, est un 9e objet ; le plafond passe de 21 à 24 primitives ; posé devant les guitares, il cache un peu le bas du porte-guitare depuis la vue des guitares (exception acceptée). Erratum A11 : le meuble à vinyles est caché à 4,8 % en isométrique, mesuré en pixels.
