@@ -2,6 +2,34 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A11 · Coin musique et sport (2026-12-16)
+
+- **Résumé** : coin des passions, à droite du meuble à vinyles, contre le mur du fond, en trois objets cliquables.
+  - `obj_guitares` (section `music`, `pf_vue = "guitares"`, règle 31) : porte-guitare au sol en `ecran` le long du mur du fond (x 2,42–3,59, y 3,1164–3,3664), bâti dans un repère de travail puis porté dans la pièce par `COIN` ; trois instruments tournés vers la pièce, penchés de 10° vers le mur, espacés de 0,38 m, têtes devant l'appui de fenêtre (y ≤ 3,46), dos du manche à 2 mm du tube d'appui, bas du corps à 1 mm au-dessus de son berceau. Basse 5 cordes en `ecran` (x 2,625), guitare électrique en `parquet` à plaque `ecran` (x 3,005), guitare acoustique en `noyer` à table `parquet` (x 3,385). Un seul maillage de 5 primitives (`noyer`, `parquet`, `ecran`, `blanc_meuble`, `chrome`).
+  - `obj_guitares_cordes` : les 6 cordes de l'acoustique, objet enfant (`pf_anim = "cordes"`, règle 28), 12 segments par corde ; leur rotation (−10° ; 0 ; 0) porte la pose de la guitare.
+  - `obj_raquette` (section `tennis`, `pf_anim = "bascule"`, règle 29) : raquette en `ecran`, posée au sol, penchée de 12° contre le côté droit du meuble à vinyles, à 2 mm de lui, le porte-guitare à sa droite ; cadre, gorge, manche et cordage de 10 × 13 fils.
+  - `obj_ballon` (section `basket`, `pf_anim = "rebond"`, `pf_course = 0.45`, règle 30) : ballon de 0,1185 m de rayon en `accent`, 4 lignes plates en `ecran`, posé devant le porte-guitare, assez loin pour ne pas cacher les instruments depuis `cam_guitares`.
+
+  Points de caméra `cam_guitares`, `cam_tennis`, `cam_basket` et leurs cibles. Règles 28 à 31 ajoutées. `catmull_rom` passe d'a09 dans `lib/outils.py`, le pas devient un argument ; A00 à A10, rejoués hors du dépôt, redonnent leurs `.glb` à l'octet.
+- **Décisions de Loïc** : le meuble à vinyles d'A10 est décalé de 0,75 m vers la gauche (x 0,65–2,25) pour dégager le coin, et la raquette le suit ; le porte-guitare est placé à côté du meuble, le long du mur du fond (et non le long du mur droit), le meuble restant caché à 1,70 % en isométrique (limite 2 %) ; depuis `cam_cv`, la tête de la raquette peut cacher un peu du bout droit du meuble (0,47 %).
+- **Triangles** : `A11_MUSIQUE_SPORT` 8 249 / 15 000 (visé : moins de 14 000), dont :
+  - `obj_guitares` 5 321 : basse 2 018, électrique 1 959, acoustique 884, porte-guitare 460 ; par matériau `noyer` 806, `parquet` 1 282, `ecran` 1 979, `blanc_meuble` 198, `chrome` 1 056 ;
+  - `obj_guitares_cordes` 600 ; `obj_raquette` 856 ; `obj_ballon` 1 472 (`accent` 960, `ecran` 512).
+- **Primitives** : 9 / 9 ; cumul de la pièce : 87 (A01 à A10) + 9 = 96, moins de 100 (règle 18).
+- **Poids** : `export/a11.glb` 434 076 octets (10 nœuds dont 6 vides, 4 maillages, 6 matériaux, aucune texture). Empreinte `d1b2e03a…`, identique sur trois lancements et sans contexte.
+- **Origines** (repère de la pièce, Z vertical) :
+  - `obj_guitares` (3,005 ; 3,2464 ; 0), sans rotation ; `obj_guitares_cordes` (3,3850 ; 3,2814 ; 0,5253), rotation (−10° ; 0 ; 0) ;
+  - `obj_raquette` (2,3582 ; 3,41 ; 0,003), rotation (−12° ; 0 ; 90°) ; `obj_ballon` (3,25 ; 2,72 ; 0) ;
+  - `cam_guitares` (2,75 ; 1,55 ; 1,45), `cible_guitares` (3,005 ; 3,24 ; 0,60) ; `cam_tennis` (2,75 ; 2,75 ; 1,30), `cible_tennis` (2,29 ; 3,41 ; 0,38) ; `cam_basket` (3,50 ; 1,77 ; 0,80), `cible_basket` (3,25 ; 2,72 ; 0,35).
+- **Écarts** :
+  - budget de 15 000 triangles (table de la règle 8), et non 20 000 comme le prompt ;
+  - porte-guitare le long du mur du fond et instruments espacés de 0,38 m (0,42 m dans le prompt) ;
+  - Z0 des instruments abaissé de 0,5 à 1 mm (biseau du corps) pour garder 1 mm sous le corps ;
+  - touche de l'acoustique avancée de 0,5 mm ; manche et touche de l'électrique et de la basse d'un seul bloc (sans faces confondues) ;
+  - fûts des mécaniques devant la tête, fût et clé derrière ; bloc de sellettes sous les cordes (électrique, basse) ; repères de case mesurés depuis le sillet ;
+  - dessous des longerons et des berceaux ouverts.
+  Détails dans [le rapport](../docs/rapports/A11.md).
+
 ## A10 · Meuble bas et vinyles (2026-12-16)
 
 - **Résumé** : meuble bas à vinyles cliquable `mob_meuble_vinyles` (section `music`), contre le mur droit, sous la fenêtre : x 1,40–3,00, y 3,22–3,60, z 0–0,465 ; avec ce qui est posé dessus, il monte à 0,7786 m. Il est en `noyer` : 5 montants de 0,024 m, tablette basse, dessus, fond de 0,012 m, plinthe en retrait de 0,02 m, biseau de 0,005 m à 2 segments. Ses 4 niches font 0,37 × 0,35 m. Le meuble et tout ce qu'il porte forment un seul maillage :
@@ -30,6 +58,7 @@ Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, t
   - pieds ouverts en haut et en bas (sous le caisson, dont le dessous reste complet, et sur le dessus du meuble).
 
   Détails dans [le rapport](../docs/rapports/A10.md).
+- **Ajout (A11, 2026-12-16)** : décision de Loïc, le meuble est décalé de 0,75 m vers la gauche (x 0,65–2,25) pour laisser la place au porte-guitare d'A11 ; il sort en partie de sous la fenêtre. `DECALAGE_X = -0.75` déplace `mob_meuble_vinyles` (origine (1,45 ; 3,60 ; 0)), son disque (qui suit, origine (1,105 ; 3,405 ; 0,538)), `cible_music` (1,45 ; 3,40 ; 0,43) et les zones de contrôle ; `cam_music` va en (1,60 ; 2,00 ; 1,22), 0,15 m plus à droite que le simple décalage, car le dossier de la chaise cachait sinon le bout gauche du meuble. Maillages et bloc binaire de `a10.glb` inchangés ; seules changent les translations de 3 nœuds ; 341 932 octets, empreinte `189b7c6e…`, identique sur trois lancements. Contrôles d'A10 repris hors du dépôt : 0 erreur. Voir [le rapport A11](../docs/rapports/A11.md).
 
 ## A09 · Étagère flottante (2026-12-15)
 

@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A11 · Coin musique et sport (2026-12-16)
+
+- **Résumé** : coin des passions à droite du meuble à vinyles, contre le mur du fond. Un porte-guitare au sol porte une basse 5 cordes, une guitare électrique et une guitare acoustique ; l'ensemble forme un seul objet cliquable (section Musique, vue « guitares »), et seules les cordes de l'acoustique sont un objet à part, qui vibre. Une raquette posée au sol, penchée contre le meuble à vinyles, bascule au clic (section Tennis). Un ballon de basket posé devant le porte-guitare rebondit (section Basket). Trois points de caméra. Règles 28 à 31 ajoutées : cordes qui vibrent, objet qui bascule, ballon qui rebondit, vue propre. `catmull_rom` passe dans la librairie. Décisions de Loïc : le meuble à vinyles d'A10 est décalé de 0,75 m vers la gauche (`a10.glb` et `a10.png` refaits) ; le porte-guitare est placé à côté de lui, le long du mur du fond ; depuis `cam_cv`, la raquette peut cacher un peu du meuble.
+- **Fichiers créés** : `assets-3d/scripts/a11_musique_sport.py`, `assets-3d/apercus/a11.png`, `assets-3d/export/a11.glb`, `docs/rapports/A11.md`.
+- **Fichiers modifiés** : `assets-3d/CONVENTIONS.md` (règles 28 à 31), `assets-3d/scripts/lib/outils.py`, `assets-3d/scripts/a09_etagere_flottante.py`, `assets-3d/scripts/a10_meuble_vinyles.py`, `assets-3d/export/a10.glb`, `assets-3d/apercus/a10.png`, `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A11.md](rapports/A11.md)
+
 ## A10 · Meuble bas et vinyles (2026-12-16)
 
 - **Résumé** : meuble bas à vinyles cliquable (section Musique) contre le mur droit, sous la fenêtre : 4 niches garnies de 59 pochettes et de 7 livres, et posées dessus, une enceinte, une platine et une pochette exposée, en un seul maillage. Le disque de la platine est un objet enfant que le site fera tourner (règle 27 ajoutée : disque qui tourne). Point de caméra de la section Musique. `couvrir` passe dans la librairie, et le liseré noyer des livres fixes d'A08 est corrigé (`a08.glb` et `a08.png` refaits).
