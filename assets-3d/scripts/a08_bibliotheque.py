@@ -25,9 +25,9 @@ from mathutils import Matrix, Vector
 
 from apercu import apercu, importer_contexte
 from export import exporter_glb
-from outils import (ajouter_objet, aretes_vives, assembler, biseauter, cellules, collection,
-                    collection_propre, cylindre, dans_une, doublons, extras,
-                    lisser, nouveau, ordonner, ouvrir_blend, piece, primitives, r6, retirer,
+from outils import (COUCHE_ROT, DEBOUT_ROT, ajouter_objet, assembler, collection,
+                    collection_propre, cylindre, dans_une, doublons, extras, livre,
+                    lisser, nouveau, ordonner, ouvrir_blend, piece, primitives, r6, tour,
                     triangles_objet, union, uv_bake, verifier_budget)
 
 ETAPE = "A08"
@@ -191,62 +191,6 @@ def structure(o):
 
 # --- Livres ------------------------------------------------------------------------------
 
-def livre(position, rotation, prof, T, H, couv, retrait_haut, retrait_fond, biseau,
-          idx_couv, idx_pages, interieur, pose, o):
-    """Livre en cellules, fermé (repère canonique : x de -prof à 0, dos en x = 0 ; t de 0 à
-    T ; h de 0 à H). Deux plats et un dos de `couv`, bloc de pages en retrait de
-    `retrait_fond` au fond et `retrait_haut` en haut, en `idx_pages`.
-
-    Biseau de `biseau` (1 segment) sur les arêtes vives entre deux faces de couverture ;
-    sans `interieur`, les faces intérieures des plats et du dos (dans le retrait) ne sont
-    pas biseautées. `pose` : axe canonique ('h' debout, 't' couché) dont la face basse,
-    posée, est retirée avec ses arêtes ; None : livre fermé de tous les côtés.
-    `rotation` (3 x 3) envoie (x, t, h) dans la pièce ; `position` : point (dos, t = 0,
-    h = 0) dans la pièce. Sommets rendus relatifs à `o`, dans un ordre fixe."""
-    c = couv
-    xs = sorted({-prof, r6(-prof + retrait_fond), -c, 0.0})
-    grille = (tuple(r6(v) for v in xs), (0.0, c, r6(T - c), T), (0.0, r6(H - retrait_haut), H))
-    pleines = set()
-    for i in range(len(grille[0]) - 1):
-        for j in range(3):
-            for k in range(2):
-                xc = (grille[0][i] + grille[0][i + 1]) / 2
-                plat, dos = j != 1, xc > -c
-                pages = xc > -prof + retrait_fond and k == 0
-                if plat or dos or pages:
-                    pleines.add((i, j, k))
-    bm = nouveau()
-    cellules(bm, grille, pleines, Vector((0.0, 0.0, 0.0)), idx_couv)
-    bm.normal_update()
-    e = 1e-7
-    pages_f, interieures, posees = [], [], []
-    for f in bm.faces:
-        p, n = f.calc_center_median(), f.normal
-        if (c + e < p.y < T - c - e and p.x < -c + e and p.x > -prof + retrait_fond - e
-                and p.z < H - retrait_haut + e):
-            f.material_index = idx_pages
-            pages_f.append(f)
-        elif ((abs(p.y - c) < e and n.y > 0.5) or (abs(p.y - (T - c)) < e and n.y < -0.5)
-              or (abs(p.x + c) < e and n.x < -0.5)):
-            interieures.append(f)
-        if pose == "h" and abs(p.z) < e and n.z < -0.5:
-            posees.append(f)
-        if pose == "t" and abs(p.y) < e and n.y < -0.5:
-            posees.append(f)
-    exclues = pages_f + posees + ([] if interieur else interieures)
-    biseauter(bm, biseau, 1, aretes_vives(bm, exclues))
-    if pose:
-        axe = 2 if pose == "h" else 1          # h ou t, dans l'ordre (x, t, h) de la grille
-        retirer(bm, [f for f in bm.faces if all(abs(v.co[axe]) < e for v in f.verts)])
-    m = Matrix.Translation(Vector(position) - o) @ Matrix(rotation).to_4x4()
-    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
-    return ordonner(bm)
-
-
-DEBOUT_ROT = ((1, 0, 0), (0, 1, 0), (0, 0, 1))          # (x, t, h) -> (x, y, z)
-COUCHE_ROT = ((1, 0, 0), (0, 0, -1), (0, 1, 0))         # (x, t, h) -> (x, -h, t)
-
-
 def bande(bm, x, y0, y1, z0, z1, idx):
     """Rectangle plat dans le plan x, tourné vers x positif (filet, cadran...)."""
     vs = [bm.verts.new(p) for p in ((x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1))]
@@ -338,39 +282,6 @@ def verifier_livres(debout, couches):
 
 
 # --- Tours (objets de révolution) --------------------------------------------------------
-
-def tour(bm, profil, cotes, centre, axe, u, idx, o, angle0=0.0):
-    """Surface de révolution : profil [(rayon, hauteur le long de `axe`)], `cotes` côtés,
-    angle compté depuis `u` (perpendiculaire à `axe`). Un rayon nul donne un pôle.
-    Normales vers l'extérieur de la matière pour un profil parcouru matière à gauche
-    (montant à l'extérieur, descendant à l'intérieur). `idx` : index de matériau, un seul
-    ou un par segment du profil. Renvoie les anneaux (listes de sommets)."""
-    w = axe.cross(u)
-    anneaux = []
-    for r, h in profil:
-        base = centre + axe * h - o
-        if r == 0.0:
-            anneaux.append([bm.verts.new(base)])
-            continue
-        anneau = []
-        for k in range(cotes):
-            a = angle0 + 2 * pi * k / cotes
-            p = base + (u * cos(a) + w * sin(a)) * r
-            anneau.append(bm.verts.new(tuple(r6(c) for c in p)))
-        anneaux.append(anneau)
-    idxs = idx if isinstance(idx, (list, tuple)) else [idx] * (len(profil) - 1)
-    for s, (a, b) in enumerate(zip(anneaux, anneaux[1:])):
-        for k in range(cotes):
-            m = (k + 1) % cotes
-            if len(a) == 1:
-                vs = (a[0], b[m], b[k])
-            elif len(b) == 1:
-                vs = (a[k], a[m], b[0])
-            else:
-                vs = (a[k], a[m], b[m], b[k])
-            bm.faces.new(vs).material_index = idxs[s]
-    return anneaux
-
 
 def vase(spec, o):
     niche, (cx, cy), profil, idx = spec
