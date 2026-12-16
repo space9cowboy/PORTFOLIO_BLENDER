@@ -2,6 +2,38 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A12 · Décor (2026-12-16)
+
+- **Résumé** : neuf objets de décor fixes, rangés dans DECOR/`A12_DECOR`, avec `pf_asset = "A12"` seulement (rien n'est cliquable ni animé), sans rotation, groupés par matériau (règle 32 ajoutée).
+  - `deco_tapis` : tapis crème en `tapis` devant la chaise (x 1,42–2,92, y 0,90–2,70, 8 mm), cadre en `accent` de 16 mm à z = 0,0085, à 8 cm du bord ; 65,3 mm de la chaise, assise tournée comprise.
+  - `deco_plante_sol` : grande plante dans l'angle avant gauche, pot `blanc_meuble` de 0,30 m, terre et 3 tiges en `noyer` (0,886, 0,660 et 0,519 m) et 25 feuilles en `plante` ; haute de 1,287 m.
+  - `deco_plante_meuble` : sansevière de 9 lames en `plante` dans un pot `tapis`, sur le meuble à vinyles, à 23,8 mm de l'appui de fenêtre.
+  - `deco_lampe` : lampe champignon `accent` sur le meuble à vinyles, anneau `led` sous le chapeau ; 52,9 mm au moins de la raquette basculée.
+  - `deco_vase_beige` : vase crème en `tapis` sur la bibliothèque (z 1,90–2,245).
+  - `deco_vase_orange` : vase `accent` sur l'appui de fenêtre, 7 tiges sèches en `parquet` et leurs épis, un sur deux en `parquet` et en `tapis` ; départs des tiges sur un cercle de 6 mm, 3,34 mm de jeu au col.
+  - `deco_robot` : petit robot sur l'enceinte du meuble, corps, tête et bras en `blanc_meuble`, pieds, cou, visière et antenne en `ecran`, yeux `led`, plastron et boule d'antenne `accent`.
+  - `deco_plante_grasse` : rosette de 20 feuilles en `plante` dans un pot `accent`, sur le bureau.
+  - `deco_ampli` : petit ampli de guitare en `ecran` (0,32 × 0,18 × 0,26 m), grille `tapis`, 4 boutons et voyant `led`, poignée, au sol devant les guitares, devant la basse, entre le coin du tapis (30 mm) et le porte-guitare (x 2,44–2,76, y 2,72–2,91).
+
+  Feuilles placées au lancer de rayons contre les tiges, le pot et les triangles d'A01 à A11 (lus dans les `.glb`), avec une liste fixe de 23 variantes, jamais de hasard : grande plante 8 feuilles changées, sansevière 0, plante grasse 4. Règle 32 ajoutée à `CONVENTIONS.md`.
+- **Décisions de Loïc** : un petit ampli à côté des guitares, ajouté au prompt ; c'est un 9e objet (`deco_ampli`, 3 primitives), le plafond passe de 21 à 24 primitives. D'abord posé contre le mur derrière le porte-guitare (visible à 15,4 % seulement), il est mis devant la basse. Exception acceptée : il cache 1,90 % de `obj_guitares` depuis `cam_guitares` (limite portée à 2 %) et 0,57 % en isométrique (limite 1 %) : le longeron avant et le pied de la basse, pas les corps.
+- **Triangles** : `A12_DECOR` 9 180 / 25 000 (visé : moins de 12 000), dont tapis 34, plante_sol 2 998, plante_meuble 804, lampe 736, vase_beige 608, vase_orange 1 524, robot 722, plante_grasse 1 416, ampli 338.
+- **Primitives** : 24 / 24 (2, 3, 3, 2, 1, 3, 4, 3, puis 3 pour l'ampli) ; cumul de la pièce : 96 + 24 = 120 primitives exportées.
+- **Règle 32** : 67 primitives cliquables ou animées + 13 matériaux du décor fixe = **80 appels de dessin** après regroupement, sous 100.
+- **Poids** : `export/a12.glb` 518 352 octets (9 nœuds, 9 maillages, 8 matériaux, aucune texture, aucune animation). Empreinte `7741240…`, identique sur trois lancements et sans contexte.
+- **Origines** (repère de la pièce, Z vertical, sans rotation) : tapis (2,17 ; 1,80 ; 0) ; plante_sol (0,33 ; 0,33 ; 0) ; plante_meuble (1,885 ; 3,395 ; 0,465) ; lampe (2,085 ; 3,40 ; 0,465) ; vase_beige (0,15 ; 1,16 ; 1,90) ; vase_orange (1,60 ; 3,552 ; 0,90) ; robot (0,78 ; 3,44 ; 0,705) ; plante_grasse (0,60 ; 1,575 ; 0,75) ; ampli (2,60 ; 2,82 ; 0).
+- **Écarts** :
+  - 9e objet et plafond de 24 primitives (décision de Loïc) ; poignée de l'ampli en `ecran` et non en `noyer`, pour tenir 3 primitives ;
+  - liste de variantes allongée (azimuts de ±45, ±60 et ±90°, comme A09) : avec les 7 du prompt, trois feuilles basses de la grande plante croisaient une autre tige ;
+  - `PG_BASE` 0,040 (0,042 dans le prompt) : les feuilles de la plante grasse flottaient 2 mm au-dessus de la terre ;
+  - antenne du robot montée à z = 0,149 (0,146) pour entrer dans sa boule ; yeux sans biseau ;
+  - tiges sèches parties de 7 places sur un cercle de 6 mm, et non d'un seul point, pour qu'elles ne se croisent pas ;
+  - boutons de l'ampli à 0,01 mm de la face, comme `JEU_FACE` d'A10 ;
+  - croisements voulus et comptés : tige et feuille, tige et terre, antenne et boule, tige et épi, tige et fond du vase.
+- **Erratum A11** : en vue isométrique, A11 cache 4,8 % de la surface visible du meuble à vinyles, mesurée en pixels ; les 1,70 % du rapport A11 sont une part de points de contrôle.
+
+  Détails dans [le rapport](../docs/rapports/A12.md).
+
 ## A11 · Coin musique et sport (2026-12-16)
 
 - **Résumé** : coin des passions, à droite du meuble à vinyles, contre le mur du fond, en trois objets cliquables.
