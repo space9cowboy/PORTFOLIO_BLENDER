@@ -619,3 +619,18 @@ def tour(bm, profil, cotes, centre, axe, u, idx, o, angle0=0.0):
                 vs = (a[k], a[m], b[m], b[k])
             bm.faces.new(vs).material_index = idxs[s]
     return anneaux
+
+
+# --- Ajout d'A10 -------------------------------------------------------------------
+# `couvrir` vient d'a09_etagere_flottante.py, généralisée par `idx_biseau` ; a09 et a08
+# l'importent.
+
+def couvrir(bm, idx, idx_biseau=0):
+    """Faces du biseau d'une pièce : `biseauter` ne passe pas de matériau à
+    `bmesh.ops.bevel`, qui leur donne l'index 0 ; les faces d'index `idx_biseau` prennent
+    l'index `idx` (couleur de la couverture d'un livre, par exemple). À n'appliquer qu'à
+    une pièce qui n'a pas d'autre face d'index `idx_biseau`."""
+    for f in bm.faces:
+        if f.material_index == idx_biseau:
+            f.material_index = idx
+    return bm
