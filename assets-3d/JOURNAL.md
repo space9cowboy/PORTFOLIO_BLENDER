@@ -2,6 +2,34 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A13 · Easter egg QA (2026-12-16)
+
+- **Résumé** : cinq bugs cachés, de la même forme (une coccinelle générique inventée), dans OBJETS/`A13_EASTER_EGG`, objets à la racine, échelle 1, chacun d'un seul maillage de 2 primitives (`accent`, `ecran`). Extras : `pf_asset = "A13"`, `pf_bug` (entier, 1 à 5), `pf_anim = "insecte"`, `pf_course` (règle 33 ajoutée). Aucune animation, armature ni clé de forme : le site fait marcher les bugs.
+  - Insecte (`insecte(echelle)`, cotes à l'échelle 1) : corps en demi-ellipsoïde de 0,0175 × 0,0145 × 0,0135 m (16 côtés, 4 anneaux), tête de 0,0075 × 0,0085 × 0,0085 m (10 côtés, 3 anneaux), ligne du dos et 6 taches posées sur le corps agrandi de 3 %, 6 pattes en deux segments et 2 antennes, tubes fermés à 3 côtés. Corps et tête lissés, le reste net. Le point le plus bas est à 0,40 mm au-dessus du support (0,64 mm à l'échelle 1,6).
+- **Triangles** : `A13` 1 740 / 2 000, soit 348 par bug (corps 126, tête 60, ligne 14, taches 48, pattes 84, antennes 16) ; maquette du conseil : 344.
+- **Primitives** : 10 / 10 ; cumul de la pièce : 120 + 10 = 130 primitives exportées.
+- **Règle 32** : 77 primitives cliquables ou animées (67 + 10) + 13 matériaux du décor fixe = **90 appels de dessin** après regroupement, sous 100.
+- **Poids** : `export/a13.glb` 134 808 octets (5 nœuds, 5 maillages, 2 matériaux, aucune texture, aucune animation). Empreinte `05668a15…`, identique sur trois lancements et sans contexte.
+- **Origines et trajets** (repère de la pièce, Z vertical ; avant = X local, sortant = Z local) :
+
+  | Objet | pf_bug | Origine | Avant | Sortant | pf_course | Échelle | Support |
+  |---|---|---|---|---|---|---|---|
+  | `bug_tapis` | 1 | (1,62 ; 1,12 ; 0,008) | +Y | +Z | 0,30 | 1,6 | dessus du tapis |
+  | `bug_pilier` | 2 | (0,408 ; 3,40 ; 1,52) | +Z | +X | 0,25 | 1,6 | face +x du pilier |
+  | `bug_bibliotheque` | 3 | (0,15 ; 0,75 ; 1,42) | +Z | −Y | 0,30 | 1,6 | flanc avant de la bibliothèque |
+  | `bug_ecran` | 4 | (0 ; 1,95 ; 1,302) | +Y | +X | 0,22 | 1 | mur gauche, sous l'étagère flottante |
+  | `bug_vinyles` | 5 | (2,226 ; 3,30 ; 0,135) | +Z | −X | 0,17 | 1 | côté droit de la niche de droite du meuble à vinyles |
+
+  Supports relus dans `a01.glb` à `a12.glb` tout le long des trajets : écart 0,000 mm. Trajets contrôlés sans Blender (aller, retour, demi-tours de 15° en 15° aux deux bouts, objets animés en mouvement) : 0 traversée, 0 triangle confondu, distance au support de 0,40 à 0,66 mm.
+- **Visibilité** (pixels, vue isométrique 1600 × 1200) : bugs 1, 2 et 3 entiers, 79 à 89 px ; bugs 4 et 5 à 0 px (cachés par l'étagère flottante et par le côté du meuble). `cam_skills` : bug 4 entier, 1 639 px ; `cam_music` : bug 5 entier, 399 à 456 px. Aucun objet cliquable caché à plus de 0,2 %, aucun objet animé caché.
+- **Écarts** :
+  - fond de la tête fermé par un éventail relevé de 0,4 mm au centre (dans le corps) et non par un disque plat : à plat, il était dans le plan du fond du corps (21 triangles confondus) ; 2 triangles de plus par bug ;
+  - 348 triangles par bug au lieu des 344 de la maquette, dont le détail n'est pas donné ;
+  - pas de biseau (formes trop petites, exception à la règle 19, décidée dans le prompt) ;
+  - pattes et antennes à faces nettes (le prompt ne le précise pas).
+
+  Détails dans [le rapport](../docs/rapports/A13.md).
+
 ## A12 · Décor (2026-12-16)
 
 - **Résumé** : neuf objets de décor fixes, rangés dans DECOR/`A12_DECOR`, avec `pf_asset = "A12"` seulement (rien n'est cliquable ni animé), sans rotation, groupés par matériau (règle 32 ajoutée).
