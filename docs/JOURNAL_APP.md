@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## P01b · Tests par section pour la CI (2026-12-18)
+
+- **Résumé** : sur GitHub, le test « chaque section s'ouvre depuis le menu » atteignait la limite de 120 s. Les deux tests qui parcouraient les 12 sections en boucle (depuis le menu, depuis la 3D) sont découpés en un test par section, avec les mêmes vérifications. Le plus long test passe de 46,2 s à 8,4 s en local ; on compte 70 tests Playwright au lieu de 26, verts trois fois de suite. Ni timeout relevé, ni retry, ni changement du site.
+- **Fichiers créés** : `docs/rapports/P01b.md`.
+- **Fichiers modifiés** : `tests/e2e/studio.spec.ts`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/P01b.md](rapports/P01b.md)
+
 ## P01 · Première scène (2026-12-18)
 
 - **Résumé** : premier code web. Socle Vite, React, TypeScript strict, React Three Fiber, Zustand, ESLint, Prettier, Vitest et Playwright, sous Node 24 (règle 9), avec l'intégration continue. `room.glb` est assemblé à partir d'`a01.glb` à `a13.glb` par `npm run piece` (règle 34 des assets). Le site affiche la pièce en vue isométrique, sous une lumière provisoire. Les 13 objets cliquables (12 vues et la lampe) sont lus dans les extras, sans aucun nom d'objet en dur. Un clic tolérant (ou le menu) amène la caméra sur la vue de la section, cadrée dans la place laissée libre par le panneau. Panneau presque vide, en français et en anglais, sur `/fr/` et `/en/`, sur ordinateur et sur téléphone. Image de repli sans WebGL, mode de contrôle avec `?debug=1`. La règle 2 de Git est remplacée par la règle 12. Tests : 32 Vitest, 26 Playwright.

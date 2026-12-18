@@ -25,9 +25,10 @@ const TITRES_FR: Record<string, string> = {
   contact: 'Contact',
 };
 
-test('chaque section s’ouvre depuis le menu, et le bouton la referme', async ({ page }) => {
-  await ouvrir(page, '/fr/');
-  for (const cle of SECTIONS) {
+// Un test par section : chaque test reste court, même sur un serveur d'intégration lent.
+for (const cle of SECTIONS) {
+  test(`la section ${cle} s’ouvre depuis le menu, et le bouton la referme`, async ({ page }) => {
+    await ouvrir(page, '/fr/');
     await cliquerMenu(page, cle);
     await attendreSection(page, cle);
     const titre = page.locator('#titre-panneau');
@@ -42,27 +43,27 @@ test('chaque section s’ouvre depuis le menu, et le bouton la referme', async (
     await attendreSection(page, null);
     await expect(page.locator('.panneau')).toHaveCount(0);
     await expect(page).toHaveURL(/\/fr\/\?debug=1$/);
-  }
-});
+  });
 
-test('chaque section s’ouvre depuis la 3D', async ({ page }) => {
-  await ouvrir(page, '/fr/');
-  const rayon = await page.evaluate((t) => {
-    const s = window.__studio;
-    return t ? (s?.rayons.doigt ?? 14) : (s?.rayons.souris ?? 6);
-  }, estTelephone(page));
-  const points = await page.evaluate((r) => window.__studio?.points(r) ?? {}, rayon);
-  for (const cle of SECTIONS) {
-    const p = points[cle];
+  test(`la section ${cle} s’ouvre depuis la 3D`, async ({ page }) => {
+    await ouvrir(page, '/fr/');
+    const rayon = await page.evaluate((t) => {
+      const s = window.__studio;
+      return t ? (s?.rayons.doigt ?? 14) : (s?.rayons.souris ?? 6);
+    }, estTelephone(page));
+    const p = await page.evaluate(({ r, c }) => window.__studio?.points(r)[c] ?? null, {
+      r: rayon,
+      c: cle,
+    });
     expect(p, `point visible pour ${cle}`).toBeTruthy();
-    if (!p) continue;
+    if (!p) return;
     await viser(page, p.x, p.y);
     await attendreSection(page, cle);
     await expect(page.locator('#titre-panneau')).toHaveText(TITRES_FR[cle] ?? '');
     await page.keyboard.press('Escape');
     await attendreSection(page, null);
-  }
-});
+  });
+}
 
 test('la lampe et le bouton Jour / Nuit basculent sur place', async ({ page }) => {
   await ouvrir(page, '/fr/');
