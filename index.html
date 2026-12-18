@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>Loïc Rabearivony · Le Studio</title>
+    <meta
+      name="description"
+      content="Portfolio en 3D de Loïc Rabearivony, QA Engineer junior. Portfolio in 3D of Loïc Rabearivony, junior QA engineer."
+    />
+    <script>
+      // Envoie vers la langue du navigateur ; français par défaut.
+      (function () {
+        var langues = navigator.languages || [navigator.language || 'fr'];
+        var choix = 'fr';
+        for (var i = 0; i < langues.length; i++) {
+          var l = String(langues[i]).toLowerCase();
+          if (l.indexOf('fr') === 0) break;
+          if (l.indexOf('en') === 0) {
+            choix = 'en';
+            break;
+          }
+        }
+        location.replace('/' + choix + '/' + location.hash);
+      })();
+    </script>
+  </head>
+  <body>
+    <p><a href="/fr/">Français</a> · <a href="/en/">English</a></p>
+  </body>
+</html>

@@ -29,7 +29,7 @@ Les assets sont produits uniquement par des scripts Python (bpy), jamais à la m
   - `apercu.py` : rendu de l'aperçu PNG, sur un sol réfléchissant jamais exporté ; cadre une collection ou une liste de collections. `importer_contexte(glbs)` importe les `.glb` des étapes précédentes dans `APERCU_CONTEXTE` (sous-collection de APERCU, jamais exportée) ; un matériau importé homonyme d'un matériau déjà présent reprend celui-ci, sans `.001` ;
   - `export.py` : export `.glb` ;
   - `lire_glb.py` : contrôle d'un `.glb` sans Blender.
-- `export/` et `apercus/` : résultats versionnés.
+- `export/` et `apercus/` : résultats versionnés. `export/room.glb` est la pièce entière, assemblée par `npm run piece` (voir plus bas) ; le site ne lit que ce fichier.
 - `blend/` : fichiers Blender, non versionnés, recréés par les scripts.
 
 ## Lancer un script
@@ -115,3 +115,13 @@ Pour la commande suivante, lancer `nvm use` avant :
 ```bash
 npx @gltf-transform/cli inspect assets-3d/export/a00.glb
 ```
+
+## Assembler la pièce : room.glb
+
+`room.glb` réunit `a01.glb` à `a13.glb` (sans `a00.glb`, scène d'essai) en une seule scène, un seul tampon et un matériau par nom `mat_<clé>`, sans changer ni nœud, ni hiérarchie, ni extra, ni origine (règle 34). Les coordonnées de texture sont retirées : il n'y a aucune texture avant A14. Ni quantification, ni Meshopt, ni fusion de maillages. Le script s'arrête si deux matériaux du même nom diffèrent ou si deux nœuds ont le même nom. À relancer, depuis la racine du dépôt, dès qu'un de ces fichiers change :
+
+```bash
+npm run piece
+```
+
+Le test `tests/unitaires/assemblage.test.ts` échoue si `room.glb` n'est plus à jour.

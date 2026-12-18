@@ -2,6 +2,13 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## P01 · Première scène (2026-12-18)
+
+- **Résumé** : premier code web. Socle Vite, React, TypeScript strict, React Three Fiber, Zustand, ESLint, Prettier, Vitest et Playwright, sous Node 24 (règle 9), avec l'intégration continue. `room.glb` est assemblé à partir d'`a01.glb` à `a13.glb` par `npm run piece` (règle 34 des assets). Le site affiche la pièce en vue isométrique, sous une lumière provisoire. Les 13 objets cliquables (12 vues et la lampe) sont lus dans les extras, sans aucun nom d'objet en dur. Un clic tolérant (ou le menu) amène la caméra sur la vue de la section, cadrée dans la place laissée libre par le panneau. Panneau presque vide, en français et en anglais, sur `/fr/` et `/en/`, sur ordinateur et sur téléphone. Image de repli sans WebGL, mode de contrôle avec `?debug=1`. La règle 2 de Git est remplacée par la règle 12. Tests : 32 Vitest, 26 Playwright.
+- **Fichiers créés** : `package.json`, `package-lock.json`, `.npmrc`, `.prettierrc.json`, `.prettierignore`, `eslint.config.js`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.outils.json`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`, `index.html`, `fr/index.html`, `en/index.html`, `outils/assembler-piece.mjs`, `assets-3d/export/room.glb`, `src/` (31 fichiers, dont l’image de repli), `tests/` (10 fichiers), `docs/rapports/P01.md`.
+- **Fichiers modifiés** : `.nvmrc`, `README.md`, `CLAUDE.md`, `docs/CONVENTIONS_APP.md` (règles 2, 9 et 12), `assets-3d/CONVENTIONS.md` (règle 34), `assets-3d/README.md`, `assets-3d/JOURNAL.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/P01.md](rapports/P01.md)
+
 ## A13 · Easter egg QA (2026-12-16)
 
 - **Résumé** : cinq petits bugs cachés dans la pièce, en forme de coccinelle générique, prêts à être animés et attrapés par le site : un sur le tapis, un sur le pilier en briques, un sur le flanc de la bibliothèque (les trois se voient dans la vue d'ensemble), un sur le mur gauche sous l'étagère flottante et un au fond de la niche de droite du meuble à vinyles (invisibles dans la vue d'ensemble ; le premier se voit depuis les vues Compétences et Formation, et à peine depuis la vue CV, le second depuis la vue Musique). Règle 33 ajoutée : bug caché (`pf_bug`, `pf_anim = "insecte"`, `pf_course`). La pièce passe à 90 appels de dessin.
