@@ -2,6 +2,14 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## P01 · room.glb, la pièce assemblée (2026-12-18)
+
+- **Résumé** : `outils/assembler-piece.mjs` (`npm run piece`, @gltf-transform 4.5.1) assemble `a01.glb` à `a13.glb` en `export/room.glb`, le seul fichier lu par le site. Une scène (`piece`), un tampon, un matériau par nom (les matériaux homonymes sont tous identiques : aucun arrêt). Tous les nœuds sont gardés, objets vides compris, avec leur hiérarchie, leurs extras et leurs transformations ; `TEXCOORD_0` et `TEXCOORD_1` sont retirés. Règle 34 ajoutée.
+- **Nombres** : 80 nœuds, 56 maillages, 130 primitives, 14 matériaux, 55 671 triangles, 0 texture, 0 animation. Boîte de la scène : (−0,1 ; −0,12 ; −3,7) à (3,6 ; 2,6 ; 0) en axes glTF.
+- **Poids** : 2 254 128 octets (662 992 octets en gzip). Empreinte `bfd70f18105e040ba17cce13aec83a4d71f009bdfed0d881f3544fdc89993f26`, identique sur deux lancements.
+- **Appels de dessin** (mesurés dans le site, `?debug=1`) : 130 en vue d'ensemble, 260 quand la carte d'ombres est recalculée (une seule fois au chargement). Au-dessus de 100 tant que le décor n'est pas regroupé (A14) : accepté pour P01.
+- **Écarts** : aucun. Les `.glb` d'origine et les aperçus sont inchangés.
+
 ## A13 · Easter egg QA (2026-12-16)
 
 - **Résumé** : cinq bugs cachés, de la même forme (une coccinelle générique inventée), dans OBJETS/`A13_EASTER_EGG`, objets à la racine, échelle 1, chacun d'un seul maillage de 2 primitives (`accent`, `ecran`). Extras : `pf_asset = "A13"`, `pf_bug` (entier, 1 à 5), `pf_anim = "insecte"`, `pf_course` (règle 33 ajoutée). Aucune animation, armature ni clé de forme : le site fait marcher les bugs.

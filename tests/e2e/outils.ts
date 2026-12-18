@@ -1,0 +1,108 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+/** Accès au mode de contrôle (`?debug=1`) depuis les tests. */
+export interface Studio {
+  etat(): { section: string | null; langue: string; nuit: boolean; chargement: string };
+  mouvementFini(): boolean;
+  points(rayon: number): Record<string, { x: number; y: number; pixels: number } | null>;
+  essaiClics(rayon: number): {
+    cle: string;
+    zone: { x: number; y: number; pixels: number } | null;
+    avec: number;
+    sans: number;
+    total: number;
+  }[];
+  reculs(): Record<string, number>;
+  zone(cle: string): { x: number; y: number; pixels: number } | null;
+  appels(): { appels: number; triangles: number; appelsAvecOmbres: number };
+  rayons: { souris: number; doigt: number };
+}
+
+declare global {
+  interface Window {
+    __studio?: Studio;
+  }
+}
+
+export const SECTIONS = [
+  'about',
+  'skills',
+  'experience',
+  'projects',
+  'education',
+  'cv',
+  'music',
+  'guitares',
+  'tennis',
+  'basket',
+  'drawing',
+  'contact',
+] as const;
+export const PASSIONS = ['music', 'guitares', 'tennis', 'basket', 'drawing'];
+
+/**
+ * Surveille chaque page : aucune erreur dans la console, aucune requête vers un autre domaine.
+ * Un test qui provoque une erreur exprès la déclare avec `surveillance.erreursAttendues = true`.
+ */
+export const test = base.extend<{ surveillance: { erreursAttendues: boolean } }>({
+  surveillance: [
+    async ({ page, baseURL }, use) => {
+      const etat = { erreursAttendues: false };
+      const erreurs: string[] = [];
+      const exterieures: string[] = [];
+      const origine = new URL(baseURL ?? 'http://localhost').origin;
+      page.on('console', (m) => {
+        if (m.type() === 'error') erreurs.push(m.text());
+      });
+      page.on('pageerror', (e) => erreurs.push(e.message));
+      page.on('request', (r) => {
+        const u = r.url();
+        if (/^(data|blob):/.test(u)) return;
+        if (new URL(u).origin !== origine) exterieures.push(u);
+      });
+      await use(etat);
+      expect(exterieures, 'requêtes vers un autre domaine').toEqual([]);
+      if (!etat.erreursAttendues) expect(erreurs, 'erreurs dans la console').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+export { expect };
+
+export function estTelephone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 1000) < 768;
+}
+
+/** Attend que la pièce soit chargée et que la caméra ait fini son mouvement. */
+export async function attendreRepos(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.__studio?.mouvementFini() === true, null, {
+    timeout: 60_000,
+  });
+}
+
+export async function attendreSection(page: Page, cle: string | null): Promise<void> {
+  await page.waitForFunction((c) => window.__studio?.etat().section === c, cle);
+  await attendreRepos(page);
+}
+
+export async function ouvrir(page: Page, chemin: string): Promise<void> {
+  const separateur = chemin.includes('#') ? chemin.indexOf('#') : chemin.length;
+  await page.goto(chemin.slice(0, separateur) + '?debug=1' + chemin.slice(separateur));
+  await attendreRepos(page);
+}
+
+/** Clique sur un lien du menu, en ouvrant d'abord le menu ou le groupe des passions. */
+export async function cliquerMenu(page: Page, cle: string): Promise<void> {
+  const menu = page.getByRole('button', { name: /^(Menu)$/ });
+  if (await menu.isVisible()) await menu.click();
+  else if (PASSIONS.includes(cle)) {
+    await page.locator('.groupe-titre').click();
+  }
+  await page.locator(`nav a[data-section="${cle}"]`).click();
+}
+
+/** Clique (ou touche) un point de l'écran. */
+export async function viser(page: Page, x: number, y: number): Promise<void> {
+  if (estTelephone(page)) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
