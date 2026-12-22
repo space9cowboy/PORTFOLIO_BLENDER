@@ -1,9 +1,11 @@
+import { DUREE_MOUVEMENT } from '../../src/scene/vues';
 import {
   attendreRepos,
   attendreSection,
   cliquerMenu,
   estTelephone,
   expect,
+  observerMouvement,
   ouvrir,
   SECTIONS,
   test,
@@ -135,10 +137,13 @@ test('changer de langue garde la section ouverte sans recharger la 3D', async ({
 
 test('le mouvement dure, sauf si le visiteur demande moins d’animations', async ({ page }) => {
   await ouvrir(page, '/fr/');
+  // Le mouvement se mesure en temps réel : sur une machine lente, il peut finir en une seule
+  // image. Il est donc observé dans la page, dès le clic, et non après coup depuis le test.
+  const observateur = await observerMouvement(page, 'about');
   await cliquerMenu(page, 'about');
-  await page.waitForFunction(() => window.__studio?.etat().section === 'about');
-  expect(await page.evaluate(() => window.__studio?.mouvementFini())).toBe(false);
-  await attendreRepos(page);
+  const mouvement = await observateur.evaluate((o) => o.repos);
+  expect(mouvement.commence).toBe(true);
+  expect(mouvement.duree).toBeGreaterThanOrEqual(DUREE_MOUVEMENT * 1000 - 1);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await cliquerMenu(page, 'contact');

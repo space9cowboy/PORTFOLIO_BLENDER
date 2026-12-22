@@ -2,6 +2,14 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A14b · Test du mouvement stable sur la CI (2026-12-22)
+
+- **Résumé** : sur GitHub, le test « le mouvement dure, sauf si le visiteur demande moins d'animations » échouait sur téléphone. Sur cette machine lente, une image pouvait arriver plus de 1,2 s après le clic : le mouvement finissait en une seule image, avant que le test ne regarde. Le test observe maintenant le mouvement dans la page, dès le clic, et vérifie qu'il a commencé et qu'il a duré au moins 1,2 s. Ni changement du site, ni tentative en plus, ni limite de temps relevée.
+- **Fichiers créés** : aucun.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : `tests/e2e/studio.spec.ts`, `tests/e2e/outils.ts`, `docs/rapports/A14.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A14.md](rapports/A14.md), partie 12
+
 ## A16b · Affiches originales générées par script (2026-12-22)
 
 - **Résumé** : les deux tableaux portent maintenant des affiches originales, dessinées par `lib/affiches.py` : un pin (« MATSU ») et une montagne (« 七転び八起き »). Les visuels d'A16, que Loïc n'avait pas le droit de publier, sont retirés du projet. Places, tailles et cadres inchangés. Bake refait : 16 minutes sur un Mac au repos, mêmes octets que les deux précédents (46 et 60 minutes, Mac occupé). Toujours 93 appels de dessin en vue d'ensemble ; premier chargement de 4,84 Mo. Accord entre Blender et le site à 1,2 % près au pire sur les trois zones habituelles.

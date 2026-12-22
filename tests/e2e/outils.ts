@@ -82,6 +82,37 @@ export async function attendreRepos(page: Page): Promise<void> {
   });
 }
 
+/**
+ * À installer avant un clic du menu : observe, dans la page, le mouvement vers une section.
+ * `repos` donne, une fois la caméra arrêtée, si le mouvement a commencé (`mouvementFini()`
+ * faux au moins une fois) et le temps écoulé depuis le clic, en millisecondes.
+ */
+export function observerMouvement(page: Page, cle: string) {
+  return page.evaluateHandle((c) => {
+    let clic = 0;
+    let commence = false;
+    const surSection = () => window.__studio?.etat().section === c;
+    const noter = () => {
+      if (surSection() && window.__studio?.mouvementFini() === false) commence = true;
+    };
+    const surLien = (e: Event) =>
+      e.target instanceof Element && e.target.closest(`nav a[data-section="${c}"]`) !== null;
+    // Avant le site, l'heure du clic ; après lui, un premier relevé, avant toute image.
+    addEventListener('click', (e) => surLien(e) && (clic = performance.now()), true);
+    addEventListener('click', (e) => surLien(e) && noter());
+    const repos = new Promise<{ commence: boolean; duree: number }>((finir) => {
+      const image = () => {
+        noter();
+        if (clic > 0 && surSection() && window.__studio?.mouvementFini()) {
+          finir({ commence, duree: performance.now() - clic });
+        } else requestAnimationFrame(image);
+      };
+      requestAnimationFrame(image);
+    });
+    return { repos };
+  }, cle);
+}
+
 export async function attendreSection(page: Page, cle: string | null): Promise<void> {
   await page.waitForFunction((c) => window.__studio?.etat().section === c, cle);
   await attendreRepos(page);
