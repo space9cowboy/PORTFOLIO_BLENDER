@@ -22,7 +22,10 @@ function webglDisponible(): boolean {
 const langue = langueDuChemin(location.pathname) ?? 'fr';
 const etat = creerEtat(langue, sectionDeLAncre(location.hash, langue));
 const webgl = webglDisponible();
-if (!webgl) etat.getState().definirChargement('sans-webgl');
+if (!webgl) {
+  etat.getState().definirChargement('sans-webgl');
+  etat.getState().definirNuitPrete(); // aucune carte de lumière à attendre
+}
 const contexte = { etat, navigation: new Navigation(etat), debug: modeControle(location.search) };
 
 const racine = document.getElementById('app');

@@ -2,6 +2,40 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A16b · Affiches originales générées par script (2026-12-22)
+
+- **Résumé** : `textures/affiches.png` (884 × 519, 80 489 octets, empreinte `41f6651e…`) est dessinée par `scripts/lib/affiches.py`, sans image ni tracé importé, et remplace les visuels d'A16. Le tableau du mur gauche s'appelle `deco_tableau_pin`. Couleur de palette `affiches` : `#A2ADB5`. Règle 39 mise à jour.
+- **a16.glb** : 116 988 octets, empreinte `c3e5c1db…` ; sommets, UV et triangles inchangés (356 triangles). Les autres `.glb` d'étape sont identiques à l'octet.
+- **room.glb** : 3 150 724 octets, empreinte `50a29747…` ; 60 345 triangles, 17 matériaux, 1 texture, **93 appels de dessin**.
+- **Bake** refait : trois lancements identiques à l'octet, en 46 et 60 minutes (Mac occupé), puis 16 minutes (Mac au repos). `jour.webp` 423 066 octets, `nuit.webp` 332 496 octets, facteur 2 pour les deux.
+- **Écarts** : les deux premiers bakes dépassaient la limite de 45 minutes, d'où le troisième. Dans l'entrée A16 ci-dessous, seules les mentions des anciens visuels sont retirées. Détails dans [le rapport](../docs/rapports/A16.md).
+
+## A16 · Tableaux et raquette au mur (2026-12-21)
+
+- **Résumé** : `deco_tableau_pin` (mur gauche) et `deco_tableau_montagne` (mur droit, sous le liège), cadres en `ecran`, affiches dans une image (clé neuve `affiches`). `obj_raquette` (A11) passe du sol au mur du fond, au-dessus des guitares, avec `cam_tennis` et `cible_tennis`. Règles 38 et 39 ajoutées, règle 29 barrée.
+- **Triangles** : `A16_TABLEAUX` 356 / 500, pris sur la réserve (500 restants).
+- **room.glb** : 3 166 948 octets, empreinte `edfd010c…` ; 70 nœuds, 60 345 triangles, 17 matériaux, 1 texture, **93 appels de dessin**.
+- **Bake** refait : deux calculs identiques à l'octet. `jour.webp` 422 970 octets, `nuit.webp` 332 344 octets, facteur 2 pour les deux.
+- **Écarts** : le tableau de la montagne est moins large que la marque, pour garder le format de l'affiche. Détails dans [le rapport](../docs/rapports/A16.md).
+
+## A15 · Lampions japonais (2026-12-18)
+
+- **Résumé** : `deco_lampion_gauche` (奇想天外) et `deco_lampion_droit` (共存共栄), en papier (`papier`, clé neuve), baguettes en `noyer`, ferrures et écriture en `ecran`. Décor fixe. Règle 37 ajoutée.
+- **Triangles** : `A15_LAMPIONS` 4 234 / 5 000, pris sur la réserve (1 000 restants).
+- **room.glb** : 3 038 068 octets, empreinte `92476d03…` ; 69 nœuds, 59 905 triangles, 16 matériaux, **92 appels de dessin**.
+- **Bake** refait : deux lancements identiques à l'octet, 16 minutes au plus. `jour.webp` 419 944 octets, `nuit.webp` 325 612 octets, facteur 2 pour les deux.
+- **Écarts** : aucun. Détails dans [le rapport](../docs/rapports/A15.md).
+
+## A14 · Éclairage précalculé (2026-12-18)
+
+- **Résumé** : deux cartes de lumière (jour et nuit, WebP de 2048 × 2048) calculées par Cycles dans `scripts/a14_eclairage.py`, sur un atlas commun fabriqué par `npm run piece`. Le décor fixe de `room.glb` est regroupé en un maillage par matériau. La face avant de la dalle d'A04 passe en `ecran_allume`. Règles 35 et 36 ajoutées.
+- **room.glb** : 2 855 716 octets, empreinte `0e5d00dc…`. Avant et après regroupement : 80 → 68 nœuds, 56 → 44 maillages, 131 → 91 primitives, 55 671 triangles inchangés, 15 matériaux. **91 appels de dessin** (78 primitives cliquables ou animées + 13 matériaux du décor).
+- **Atlas** : 5 855 îlots, 121 texels par mètre partout.
+- **Bake** : 512 échantillons, graine 14, 6 rebonds, processeur ; 16 minutes pour les deux modes ; deux lancements identiques à l'octet. `jour.webp` 415 124 octets (facteur 2, 0,075 % de texels écrêtés), `nuit.webp` 292 278 octets (facteur 2, 0,356 %).
+- **a04.glb** : 312 832 octets, empreinte `8a527200…` ; seuls 84 triangles de la dalle changent de matériau. Primitives : 19 (18, plus `ecran_allume`). Les autres `.glb` sont identiques à l'octet.
+- **Décisions de Loïc** : atlas rangé îlot par îlot (une case par maillage ne donnait que 70 texels par mètre) ; premier segment du biseau de la dalle allumé avec la face avant, pour ne dédoubler aucun sommet ; clair de lune par la fenêtre en mode nuit (`lum_lune` et `lum_lune_ciel`), pour éclairer davantage la pièce.
+- **Écarts** : lumières d'appoint en plus de celles du prompt, et remplissage des texels cachés par la lumière voisine. Détails dans [le rapport](../docs/rapports/A14.md).
+
 ## P01 · room.glb, la pièce assemblée (2026-12-18)
 
 - **Résumé** : `outils/assembler-piece.mjs` (`npm run piece`, @gltf-transform 4.5.1) assemble `a01.glb` à `a13.glb` en `export/room.glb`, le seul fichier lu par le site. Une scène (`piece`), un tampon, un matériau par nom (les matériaux homonymes sont tous identiques : aucun arrêt). Tous les nœuds sont gardés, objets vides compris, avec leur hiérarchie, leurs extras et leurs transformations ; `TEXCOORD_0` et `TEXCOORD_1` sont retirés. Règle 34 ajoutée.

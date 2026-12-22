@@ -1,10 +1,15 @@
 """Matériaux partagés : un Principled BSDF par clé de palette (règle 2)."""
 
+from pathlib import Path
+
 import bpy
 
 from palette import couleur
 
-CLES_EMISSIVES = {"fenetre", "led", "neon", "ecran"}
+# Affiches des tableaux, dessinées par affiches.py (règle 39) : seule texture image.
+AFFICHES = Path(__file__).resolve().parents[2] / "textures" / "affiches.png"
+
+CLES_EMISSIVES = {"fenetre", "led", "neon", "ecran", "ecran_allume", "papier"}
 
 
 def materiau(cle, emission=0.0):
@@ -27,3 +32,29 @@ def materiau(cle, emission=0.0):
     bsdf.inputs["Emission Color"].default_value = rvba
     bsdf.inputs["Emission Strength"].default_value = emission
     return mat
+
+
+def charger_image(chemin):
+    """Image du fichier, chargée une seule fois sous son nom."""
+    img = bpy.data.images.get(chemin.name)
+    if img is None:
+        img = bpy.data.images.load(str(chemin))
+        img.name = chemin.name
+    else:
+        img.filepath = str(chemin)
+        img.reload()
+    return img
+
+
+def texturer(mat, chemin):
+    """Remplace la couleur du matériau par une image, lue avec la carte `UVMap`."""
+    arbre = mat.node_tree
+    bsdf = next(n for n in arbre.nodes if n.type == "BSDF_PRINCIPLED")
+    for n in [n for n in arbre.nodes if n.type in ("TEX_IMAGE", "UVMAP")]:
+        arbre.nodes.remove(n)
+    texture = arbre.nodes.new("ShaderNodeTexImage")
+    texture.image = charger_image(chemin)
+    carte = arbre.nodes.new("ShaderNodeUVMap")
+    carte.uv_map = "UVMap"
+    arbre.links.new(carte.outputs["UV"], texture.inputs["Vector"])
+    arbre.links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])

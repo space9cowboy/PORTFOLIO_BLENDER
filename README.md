@@ -36,7 +36,7 @@ npx playwright install chromium
 | `npm run format:check` | Prettier, sans rien modifier (`npm run format` corrige) |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run e2e` | Tests de bout en bout (Playwright, Chromium), en 1440 × 900 et en 390 × 844 tactile ; construit et sert le site lui-même |
-| `npm run piece` | Assemble `assets-3d/export/room.glb` à partir de `a01.glb` à `a13.glb` |
+| `npm run piece` | Assemble `assets-3d/export/room.glb` et l'atlas de la carte de lumière à partir de `a01.glb` à `a13.glb`, de `a15.glb` et de `a16.glb` ; à faire suivre du bake ([assets-3d/README.md](assets-3d/README.md)) |
 
 Pour ouvrir le site depuis un téléphone sur le même réseau Wi-Fi :
 
@@ -59,14 +59,14 @@ puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivi
 - `index.html`, `fr/index.html`, `en/index.html` : les trois pages du site ;
 - `src/` : l'application (Vite, React, TypeScript, React Three Fiber, Zustand)
   - `i18n/` : textes, un fichier par langue (`fr.ts`, `en.ts`) avec le même type ;
-  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic, lumière, mode de contrôle) ;
+  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic, éclairage précalculé, mode de contrôle) ;
   - `interface/` : en-tête, panneau, chargement, image de repli, étiquette ;
   - `images/` : image de repli sans WebGL ;
-- `outils/assembler-piece.mjs` : assemblage de `room.glb` ;
+- `outils/` : assemblage de `room.glb` (`assembler-piece.mjs`), atlas (`atlas.mjs`) et regroupement du décor (`regroupement.mjs`) ;
 - `tests/unitaires/` (Vitest) et `tests/e2e/` (Playwright) ;
 - `.github/workflows/ci.yml` : intégration continue ;
 - `docs/` : conventions, journal, écarts au modèle et rapports d'étape ;
-- `assets-3d/` : scripts Blender, exports `.glb` et aperçus PNG.
+- `assets-3d/` : scripts Blender, exports `.glb`, affiches des tableaux (dessinées par script), cartes de lumière et aperçus PNG.
 
 ## Conventions
 

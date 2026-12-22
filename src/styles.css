@@ -189,6 +189,11 @@ main:focus {
   cursor: pointer;
 }
 
+.bouton-jour-nuit[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 .langues {
   display: flex;
   gap: 2px;

@@ -1,13 +1,12 @@
 import { addAfterEffect, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   Color,
-  DirectionalLight,
   Mesh,
   type Object3D,
-  PerspectiveCamera,
+  type PerspectiveCamera,
   PMREMGenerator,
-  Vector3,
+  type Texture,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { useStudio } from '../contexte';
@@ -15,12 +14,13 @@ import { mesures } from '../debug';
 import type { Etat } from '../etat';
 import { estCleSection } from '../i18n/types';
 import { placeLibre } from '../mise-en-page';
+import { accelererRayons } from './blocs';
 import { RAYON_DOIGT, RAYON_SOURIS, SEUIL_GLISSEMENT, Selecteur } from './clic';
 import { essaiClics, pointCliquable, zoneVisible } from './controle';
 import { coinsDesMaillages, estDansUnBug, lirePiece, type Cliquable } from './lecture';
 import { Regie, type Visee } from './regie';
-import { allumer, eteindre } from './surbrillance';
-import { DIRECTION_SOLEIL, LUMIERE } from './lumiere';
+import { allumer, eteindre, rafraichir } from './surbrillance';
+import { chargerCarte, ECLAIRAGE, Eclairage, type Mode } from './eclairage';
 import { appliquer, positionCamera } from './vues';
 
 /** Sections sans caméra : elles agissent sur place (règle 23). */
@@ -40,93 +40,104 @@ function viseeDe(section: string | null): Visee {
   return section ? { type: 'section', cle: section } : { type: 'ensemble' };
 }
 
-export function Studio({ racine }: { racine: Object3D }) {
+export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Texture }) {
   const { etat, navigation, debug } = useStudio();
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
-  const soleil = useRef<DirectionalLight>(null);
+  const cartes = useRef<Partial<Record<Mode, Texture>>>({});
 
   // Lecture de la pièce, une seule fois.
-  const { piece, regie, selecteur, centre } = useMemo(() => {
+  const { piece, regie, selecteur, eclairage } = useMemo(() => {
+    accelererRayons(racine);
     racine.traverse((o) => {
       const m = o as Mesh;
       if (!m.isMesh) return;
-      m.castShadow = true;
-      m.receiveShadow = true;
       // Les bugs ne répondent pas en P01 : le rayon les traverse.
       if (estDansUnBug(m)) m.raycast = () => {};
     });
     const piece = lirePiece(racine);
     const coins = coinsDesMaillages(racine);
-    const centre = coins.reduce((s, p) => s.add(p), new Vector3()).divideScalar(coins.length);
     const regie = new Regie(piece, coins);
     regie.viser(viseeDe(etat.getState().section), maintenant(), true);
-    return { piece, regie, selecteur: new Selecteur(racine, piece.cliquables), centre };
+    return {
+      piece,
+      regie,
+      selecteur: new Selecteur(racine, piece.cliquables),
+      eclairage: new Eclairage(racine),
+    };
   }, [racine, etat]);
 
-  // Environnement de reflets généré sur place (sans lui, le chrome sort noir).
+  // Environnement de reflets généré sur place, pour le métal seulement.
   useEffect(() => {
     const pmrem = new PMREMGenerator(gl);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env;
+    eclairage.definirReflets(env);
     pmrem.dispose();
-    return () => {
-      scene.environment = null;
-      env.dispose();
-    };
-  }, [gl, scene]);
-
-  // Soleil : cible au centre de la pièce, ombres calculées une seule fois.
-  useEffect(() => {
-    const s = soleil.current;
-    if (!s) return;
-    s.position.copy(centre).addScaledVector(DIRECTION_SOLEIL, 8);
-    s.target.position.copy(centre);
-    scene.add(s.target);
-    s.target.updateMatrixWorld();
-    const ombre = s.shadow.camera;
-    ombre.left = -3.6;
-    ombre.right = 3.6;
-    ombre.top = 3.6;
-    ombre.bottom = -3.6;
-    ombre.near = 2;
-    ombre.far = 16;
-    ombre.updateProjectionMatrix();
-    gl.shadowMap.autoUpdate = false;
-    gl.shadowMap.needsUpdate = true;
     invalidate();
     return () => {
-      scene.remove(s.target);
+      eclairage.definirReflets(null);
+      env.dispose();
     };
-  }, [centre, gl, scene, invalidate]);
+  }, [gl, eclairage, invalidate]);
 
-  // Jour et nuit.
-  const nuitInitiale = etat.getState().nuit;
-  const appliquerLumiere = useRef((nuit: boolean) => {
-    const l = nuit ? LUMIERE.nuit : LUMIERE.jour;
-    scene.background = new Color(l.fond);
-    scene.environmentIntensity = l.reflets;
-    if (soleil.current) soleil.current.intensity = l.intensiteSoleil;
-    const amb = scene.getObjectByName('studio_ambiance') as unknown as {
-      color: Color;
-      groundColor: Color;
-      intensity: number;
-    } | null;
-    if (amb) {
-      amb.color.set(l.ciel);
-      amb.groundColor.set(l.sol);
-      amb.intensity = l.intensiteAmbiance;
-    }
-  });
+  // Jour et nuit : la carte de lumière, les émissions, les reflets et le fond changent.
+  const appliquerMode = useCallback(
+    (nuit: boolean) => {
+      const mode: Mode = nuit ? 'nuit' : 'jour';
+      const carte = cartes.current[mode];
+      if (!carte) return;
+      eclairage.appliquer(mode, carte);
+      rafraichir();
+      scene.background = new Color(ECLAIRAGE[mode].fond);
+      invalidate();
+    },
+    [eclairage, scene, invalidate],
+  );
+
+  // Carte de nuit : demandée juste après le premier affichage de la pièce. Après un échec,
+  // une nouvelle demande du visiteur relance le téléchargement.
+  useEffect(() => {
+    let arrete = false;
+    let enCours = false;
+    const charger = () => {
+      if (enCours || arrete || cartes.current.nuit) return;
+      enCours = true;
+      chargerCarte('nuit')
+        .then((carte) => {
+          if (arrete) return carte.dispose();
+          gl.initTexture(carte); // envoyée d'avance : la bascule sera immédiate
+          cartes.current.nuit = carte;
+          etat.getState().definirNuitPrete();
+        })
+        .catch((erreur: unknown) => console.warn('Carte de nuit non chargée :', erreur))
+        .finally(() => {
+          enCours = false;
+        });
+    };
+    let affichee = false;
+    const finPremierAffichage = addAfterEffect(() => {
+      if (affichee || gl.info.render.calls === 0) return;
+      affichee = true;
+      performance.mark('piece-affichee');
+      setTimeout(charger, 0);
+    });
+    const finDemande = etat.subscribe((e, avant) => {
+      if (affichee && e.nuitDemandee && !avant.nuitDemandee) charger();
+    });
+    return () => {
+      arrete = true;
+      finPremierAffichage();
+      finDemande();
+    };
+  }, [etat, gl]);
 
   // Changements d'état : section visée, jour et nuit.
   useEffect(() => {
-    appliquerLumiere.current(etat.getState().nuit);
-    gl.shadowMap.needsUpdate = true;
-    invalidate();
+    cartes.current.jour = carteJour;
+    appliquerMode(etat.getState().nuit);
     return etat.subscribe((e, avant) => {
       if (e.section !== avant.section) {
         regie.viser(viseeDe(e.section), maintenant(), mouvementReduit());
@@ -138,11 +149,10 @@ export function Studio({ racine }: { racine: Object3D }) {
         invalidate();
       }
       if (e.nuit !== avant.nuit) {
-        appliquerLumiere.current(e.nuit);
-        invalidate();
+        appliquerMode(e.nuit);
       }
     });
-  }, [etat, regie, gl, invalidate]);
+  }, [etat, regie, carteJour, appliquerMode, invalidate]);
 
   // Caméra : une seule, en perspective, déplacée par la régie.
   useFrame(() => {
@@ -365,46 +375,24 @@ export function Studio({ racine }: { racine: Object3D }) {
       essaiClics: (rayon: number) => cles.map((k) => essaiClics(contexte(), k, rayon)),
       rayons: { souris: RAYON_SOURIS, doigt: RAYON_DOIGT },
       positionVue: () => positionCamera(regie.avancer(maintenant(), 1, 1).vue).toArray(),
+      carte: () => {
+        let nom = '';
+        racine.traverse((o) => {
+          const m = (o as Mesh).material;
+          if (m && 'lightMap' in m) nom ||= (m.lightMap as Texture | null)?.name ?? '';
+        });
+        return nom;
+      },
       appels: () => {
-        gl.info.autoReset = false;
-        gl.info.reset();
         gl.render(scene, camera);
-        const sans = { ...gl.info.render };
-        gl.info.reset();
-        gl.shadowMap.needsUpdate = true;
-        gl.render(scene, camera);
-        const avec = { ...gl.info.render };
-        gl.info.autoReset = true;
-        return {
-          appels: sans.calls,
-          triangles: sans.triangles,
-          appelsAvecOmbres: avec.calls,
-          trianglesAvecOmbres: avec.triangles,
-        };
+        return { appels: gl.info.render.calls, triangles: gl.info.render.triangles };
       },
     };
     (window as unknown as { __studio?: typeof studio }).__studio = studio;
     return () => {
       delete (window as unknown as { __studio?: typeof studio }).__studio;
     };
-  }, [debug, get, piece, selecteur, camera, regie, etat, gl, scene]);
+  }, [debug, get, piece, racine, selecteur, camera, regie, etat, gl, scene]);
 
-  return (
-    <>
-      <primitive object={racine} />
-      <directionalLight
-        ref={soleil}
-        color={LUMIERE.jour.soleil}
-        intensity={nuitInitiale ? LUMIERE.nuit.intensiteSoleil : LUMIERE.jour.intensiteSoleil}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-      />
-      <hemisphereLight
-        name="studio_ambiance"
-        args={[LUMIERE.jour.ciel, LUMIERE.jour.sol, LUMIERE.jour.intensiteAmbiance]}
-      />
-    </>
-  );
+  return <primitive object={racine} />;
 }

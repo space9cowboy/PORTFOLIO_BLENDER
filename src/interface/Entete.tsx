@@ -56,6 +56,7 @@ export function Entete() {
   const langue = useEtat((e) => e.langue);
   const section = useEtat((e) => e.section);
   const nuit = useEtat((e) => e.nuit);
+  const nuitDemandee = useEtat((e) => e.nuitDemandee);
   const menuOuvert = useEtat((e) => e.menuOuvert);
   const t = TEXTES[langue];
   const idMenu = useId();
@@ -169,6 +170,7 @@ export function Entete() {
         <button
           type="button"
           className="bouton-jour-nuit"
+          aria-busy={nuitDemandee}
           aria-label={nuit ? t.jourNuit.passerJour : t.jourNuit.passerNuit}
           title={nuit ? t.jourNuit.passerJour : t.jourNuit.passerNuit}
           onClick={() => etat.getState().basculerNuit()}

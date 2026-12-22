@@ -7,6 +7,10 @@ export interface Etat {
   langue: Langue;
   section: CleSection | null;
   nuit: boolean;
+  /** Vrai quand la carte de lumière de nuit est chargée : sans elle, la nuit attend. */
+  nuitPrete: boolean;
+  /** Vrai quand le visiteur a demandé la nuit avant que sa carte soit là. */
+  nuitDemandee: boolean;
   chargement: EtatChargement;
   /** Progression du téléchargement de la pièce, de 0 à 1 (null si inconnue). */
   progression: number | null;
@@ -21,6 +25,7 @@ export interface Etat {
   definirLangue: (langue: Langue) => void;
   definirSection: (section: CleSection | null) => void;
   basculerNuit: () => void;
+  definirNuitPrete: () => void;
   definirChargement: (etat: EtatChargement, progression?: number | null) => void;
   reessayer: () => void;
   definirSurvol: (survol: Etat['survol']) => void;
@@ -33,6 +38,8 @@ export function creerEtat(langue: Langue, section: CleSection | null) {
     langue,
     section,
     nuit: false,
+    nuitPrete: false,
+    nuitDemandee: false,
     chargement: 'attente',
     progression: 0,
     essai: 0,
@@ -41,7 +48,10 @@ export function creerEtat(langue: Langue, section: CleSection | null) {
     menuOuvert: false,
     definirLangue: (l) => set({ langue: l }),
     definirSection: (s) => set({ section: s, menuOuvert: false }),
-    basculerNuit: () => set((e) => ({ nuit: !e.nuit })),
+    basculerNuit: () =>
+      set((e) => (e.nuit || e.nuitPrete ? { nuit: !e.nuit } : { nuitDemandee: !e.nuitDemandee })),
+    definirNuitPrete: () =>
+      set((e) => ({ nuitPrete: true, nuit: e.nuit || e.nuitDemandee, nuitDemandee: false })),
     definirChargement: (etat, progression = null) => set({ chargement: etat, progression }),
     reessayer: () => set((e) => ({ chargement: 'attente', progression: 0, essai: e.essai + 1 })),
     definirSurvol: (survol) => set({ survol }),

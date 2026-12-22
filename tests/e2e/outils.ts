@@ -14,7 +14,9 @@ export interface Studio {
   }[];
   reculs(): Record<string, number>;
   zone(cle: string): { x: number; y: number; pixels: number } | null;
-  appels(): { appels: number; triangles: number; appelsAvecOmbres: number };
+  appels(): { appels: number; triangles: number };
+  /** Mode de la carte de lumière affichée : `jour` ou `nuit`. */
+  carte(): string;
   rayons: { souris: number; doigt: number };
 }
 
