@@ -1,0 +1,224 @@
+{
+  "atlas_sha256": "4c9114514a98fa80a2e1e0b743b2c751902f78f93d397e27a6c36c2bcf28f2ab",
+  "cartes": {
+    "jour": {
+      "fichier": "jour.webp",
+      "facteur": 2.0,
+      "texels_ecretes": 0.001005
+    },
+    "nuit": {
+      "fichier": "nuit.webp",
+      "facteur": 2.0,
+      "texels_ecretes": 0.00333
+    }
+  },
+  "bake": {
+    "moteur": "CYCLES",
+    "appareil": "CPU",
+    "echantillons": 512,
+    "graine": 14,
+    "rebonds": 6,
+    "marge": 8,
+    "plafond_indirect": 4.0,
+    "qualite_webp": 90
+  },
+  "lumieres": {
+    "jour": {
+      "monde": [
+        "fond",
+        1.55
+      ],
+      "fond_page": "#B7BDB2",
+      "soleils": {
+        "lum_soleil": {
+          "couleur": "#FFD9A8",
+          "force": 3.2,
+          "sens": [
+            0.08,
+            -1.0,
+            -0.7
+          ],
+          "angle": 0.6
+        },
+        "lum_ciel_chaud": {
+          "couleur": "#FFD9A8",
+          "force": 1.75,
+          "sens": [
+            -1.0,
+            0.45,
+            -0.9
+          ],
+          "angle": 70.0
+        }
+      },
+      "cache": [
+        [
+          -1.5,
+          4.5
+        ],
+        3.72,
+        [
+          2.605,
+          5.6
+        ]
+      ],
+      "emission_bake": {
+        "led": 0.1,
+        "fenetre": 0.3,
+        "ecran_allume": 0.2
+      },
+      "emission_site": {
+        "led": 0.1,
+        "fenetre": 0.3,
+        "ecran_allume": 0.2,
+        "papier": 0.0
+      }
+    },
+    "nuit": {
+      "monde": [
+        "#22304F",
+        1.4
+      ],
+      "fond_page": "#141A28",
+      "soleils": {
+        "lum_lune": {
+          "couleur": "#94B4FF",
+          "force": 2.2,
+          "sens": [
+            0.08,
+            -1.0,
+            -0.7
+          ],
+          "angle": 1.5
+        }
+      },
+      "cache": [
+        [
+          -1.5,
+          4.5
+        ],
+        3.72,
+        [
+          2.605,
+          5.6
+        ]
+      ],
+      "points": {
+        "lum_lampe_meuble": {
+          "position": [
+            2.085,
+            3.4,
+            0.625
+          ],
+          "couleur": "led",
+          "watts": 3.6,
+          "rayon": 0.02
+        },
+        "lum_lampe_bureau": {
+          "position": [
+            0.15,
+            3.0,
+            0.84
+          ],
+          "couleur": "led",
+          "watts": 1.9,
+          "rayon": 0.03
+        },
+        "lum_lampion_gauche": {
+          "position": [
+            0.25,
+            0.36,
+            2.28
+          ],
+          "couleur": "#FFC878",
+          "watts": 9.0,
+          "rayon": 0.05
+        },
+        "lum_lampion_droit": {
+          "position": [
+            3.24,
+            3.35,
+            2.28
+          ],
+          "couleur": "#FFC878",
+          "watts": 9.0,
+          "rayon": 0.05
+        }
+      },
+      "surfaces": {
+        "lum_lune_ciel": {
+          "position": [
+            2.2,
+            3.95,
+            1.6
+          ],
+          "taille": [
+            1.4,
+            1.3
+          ],
+          "vers": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "couleur": "#94B4FF",
+          "watts": 26.0
+        },
+        "lum_ecran": {
+          "position": [
+            0.262,
+            2.1,
+            1.075
+          ],
+          "taille": [
+            0.76,
+            0.32
+          ],
+          "vers": [
+            1.0,
+            0.0,
+            -0.55
+          ],
+          "couleur": "ecran_allume",
+          "watts": 3.6
+        },
+        "lum_ecran_fenetres": {
+          "position": [
+            0.4,
+            2.1,
+            1.075
+          ],
+          "taille": [
+            0.7,
+            0.25
+          ],
+          "vers": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "couleur": "ecran_allume",
+          "watts": 0.42
+        }
+      },
+      "emission_bake": {
+        "led": 2.5,
+        "ecran_allume": 0.9
+      },
+      "emission_site": {
+        "led": 0.9,
+        "fenetre": 0.0,
+        "ecran_allume": 0.9,
+        "papier": 0.85
+      },
+      "transparents": [
+        "led",
+        "papier@lampion",
+        "noyer@lampion",
+        "ecran@lampion"
+      ],
+      "abat_jour": 0.015,
+      "vitre_recue": 0.35
+    }
+  }
+}

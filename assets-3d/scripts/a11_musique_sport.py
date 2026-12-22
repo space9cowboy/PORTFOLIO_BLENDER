@@ -1,12 +1,12 @@
 """A11 : coin musique et sport, à droite du meuble à vinyles.
 
 `obj_guitares` (section music, vue « guitares », règle 31) : porte-guitare au sol contre le mur
-du fond, à droite de la raquette, et ses trois instruments face à la pièce, en un seul
+du fond, à droite du meuble à vinyles, et ses trois instruments face à la pièce, en un seul
 maillage (guitare acoustique, guitare électrique, basse 5 cordes).
 Seules les cordes de l'acoustique sont un objet à part, `obj_guitares_cordes`, que le site
 fait vibrer (`pf_anim = "cordes"`, règle 28) ; leur rotation porte la pose de l'acoustique.
-`obj_raquette` (section tennis) : raquette posée au sol, penchée contre le côté droit du
-meuble à vinyles, qui bascule au clic (`pf_anim = "bascule"`, règle 29).
+`obj_raquette` (section tennis) : raquette accrochée au mur du fond, au-dessus des guitares,
+qui se balance autour de son crochet au clic (`pf_anim = "balance"`, règle 38).
 `obj_ballon` (section basket) : ballon posé au sol devant le porte-guitare, qui rebondit
 (`pf_anim = "rebond"`, `pf_course`, règle 30).
 Points de caméra `cam_guitares`, `cam_tennis`, `cam_basket` et leurs cibles (règles 20, 31).
@@ -162,18 +162,17 @@ CLE_MECA = (0.004, 0.012, 0.020)                # x, y, z de la clé plate, au b
 REPERES = ((3, 5, 7, 9, 15, 17, 19), 12, 0.003, 8, 0.010)   # cases, double, r, côtés, écart
 
 # --- obj_raquette ---------------------------------------------------------------------------
-RAQ_Y, RAQ_Z0 = 3.41, 0.003
-RAQ_ROTATION = (-12.0, 0.0, 90.0)
+# Accrochée au mur, tête en haut, sous le lampion droit (décision de Loïc du 2026-12-18, reprise
+# en A16) : elle ne s'appuie plus contre le meuble à vinyles.
+RAQ_CROCHET = Vector((3.25, 3.6, 1.83))         # axe du crochet, contre le mur
+RAQ_ECART = 0.020                               # du mur au plan du cordage
+RAQ_PRISE = 0.6665                              # hauteur du crochet dans la raquette, sous l'arceau
+CROCHET = ((0.0055, 0.0), (0.0055, 0.032), (0.0085, 0.033), (0.0085, 0.036), (0.0, 0.036))
+BALANCE = 8.0                                   # degrés, de chaque côté (règle 38)
 CADRE = (0.519, 0.126, 0.163, 0.009, 40, 6)     # centre z, demi-axes x et z, rayon, segm., côtés
 GORGE = (((0.075, 0.388), (0.012, 0.227)), 0.008, 8)
 MANCHE_R = ((-0.016, 0.016), (-0.014, 0.014), (0.0, 0.237), 0.003)
 CORDAGE = (0.0015, 0.022, 0.00175, 4)           # rayon, pas, décalage en y, côtés
-# Arête du dessus du meuble à vinyles (A10). Décision d'A11 : le meuble est décalé de 0,75 m
-# vers la gauche (son côté droit passe de x = 3,00 à 2,25) pour dégager le porte-guitare en
-# vue isométrique ; la raquette le suit.
-MEUBLE_ARETE = (2.25, 0.465, (3.22, 3.60))
-JEU_MEUBLE = 0.002
-RAQ_X_DEPART = 2.36
 
 # --- obj_ballon ------------------------------------------------------------------------------
 ORIGINE_BALLON = Vector((3.25, 2.72, 0.0))      # devant le porte-guitare, hors de la vue des guitares
@@ -184,10 +183,10 @@ COURSE = 0.45
 
 # --- Points de caméra (règles 20 et 31) ---------------------------------------------------
 # Points choisis après le déplacement du porte-guitare contre le mur : chaque cible tient
-# entière dans l'image (40°, 16:9), raquette basculée et ballon en haut compris, et rien ne
+# entière dans l'image (40°, 16:9), raquette balancée et ballon en haut compris, et rien ne
 # la cache (contrôlé au lancer de rayons, hors du dépôt).
 CAMERAS = {"cam_guitares": (2.75, 1.55, 1.45), "cible_guitares": (3.005, 3.24, 0.60),
-           "cam_tennis": (2.75, 2.75, 1.30), "cible_tennis": (2.29, 3.41, 0.38),
+           "cam_tennis": (2.95, 2.30, 1.62), "cible_tennis": (3.25, 3.58, 1.51),
            "cam_basket": (3.50, 1.77, 0.80), "cible_basket": (3.25, 2.72, 0.35)}
 
 # Aperçu : A01 à A10.
@@ -768,43 +767,30 @@ def raquette_maillage():
     return pieces
 
 
-def matrice_raquette(x):
-    rx, ry, rz = RAQ_ROTATION
-    return Matrix.Translation((x, RAQ_Y, RAQ_Z0)) @ \
-        Euler((radians(rx), radians(ry), radians(rz)), "XYZ").to_matrix().to_4x4()
-
-
-def distance_meuble(points):
-    """Plus petite distance des points au volume du meuble sous son arête (x ≤ 2,25,
-    z ≤ 0,465, y dans 3,22–3,60)."""
-    xm, zm, (ya, yb) = MEUBLE_ARETE
-    best = 1e9
-    for p in points:
-        dx = max(p.x - xm, 0.0)
-        dz = max(p.z - zm, 0.0)
-        dy = max(ya - p.y, 0.0, p.y - yb)
-        best = min(best, sqrt(dx * dx + dy * dy + dz * dz))
-    return best
-
-
 def raquette(col):
-    """`obj_raquette` : posée au sol contre le côté droit du meuble, rotation (-12 ; 0 ; 90)."""
+    """`obj_raquette` : au mur, face à la pièce, origine sur l'axe du crochet, au ras du mur.
+    Le crochet, rond et centré sur cet axe, fait partie de l'objet."""
+    o = RAQ_CROCHET
+    pose = Vector((0.0, -RAQ_ECART, -RAQ_PRISE))
     pieces = raquette_maillage()
+    for bm in pieces:
+        for v in bm.verts:
+            v.co = tuple(r6(c) for c in v.co + pose)
+    crochet = nouveau()
+    tour(crochet, CROCHET, 12, o, -AXE_Y, AXE_Z, 0, o)
+    lisser(crochet, 40.0)
+    pieces.append(crochet)
     tris = sum(triangles_bm(b) for b in pieces)
-    local = [v.co.copy() for b in pieces for v in b.verts]
-    x = RAQ_X_DEPART
-    for _ in range(6):                          # la distance varie comme x : 2 tours suffisent
-        m = matrice_raquette(x)
-        x = x + JEU_MEUBLE - distance_meuble([m @ p for p in local])
-    x = r6(x)
-    m = matrice_raquette(x)
-    jeu = distance_meuble([m @ p for p in local])
-    obj = assembler("obj_raquette", pieces, Vector((x, RAQ_Y, RAQ_Z0)), ["ecran"], col,
-                    emission={"ecran": 0.0})
-    obj.rotation_euler = Euler(tuple(radians(a) for a in RAQ_ROTATION), "XYZ")
-    extras(obj, pf_section="tennis", pf_anim="bascule")
-    print(f"obj_raquette : origine ({x:.4f}, {RAQ_Y}, {RAQ_Z0}), rotation {RAQ_ROTATION} ; "
-          f"jeu au meuble {jeu * 1000:.2f} mm ; {tris} triangles")
+    points = [v.co.copy() for b in pieces for v in b.verts]
+    etendue = [max(p.x * cos(a) + p.z * sin(a) for p in points) + o.x
+               for a in (radians(-BALANCE), radians(BALANCE))]
+    if max(etendue) > 3.6 or max(p.y for p in points) > EPS:
+        raise RuntimeError("ERREUR : la raquette touche le mur ou sort de la pièce")
+    obj = assembler("obj_raquette", pieces, o, ["ecran"], col, emission={"ecran": 0.0})
+    extras(obj, pf_section="tennis", pf_anim="balance")
+    print(f"obj_raquette : origine {tuple(round(c, 4) for c in o)}, bas à "
+          f"{o.z + min(p.z for p in points):.3f} m, haut à {o.z + max(p.z for p in points):.3f} m ; "
+          f"{tris} triangles")
     return obj
 
 

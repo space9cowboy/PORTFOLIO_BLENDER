@@ -28,9 +28,10 @@ from outils import (ajouter_objet, assembler, biseauter, cellules, collection,
 
 ETAPE = "A04"
 BUDGET = 12000                                  # objets et décor additionnés (règle 8)
-PRIMITIVES_MAX = 18
-# Émission : `led` garde la valeur d'A01 (matériau partagé) ; `ecran` éteint (A14).
-EMISSION = {"led": 0.1, "ecran": 0.0}
+PRIMITIVES_MAX = 19                             # 18, plus `ecran_allume` (A14, règle 36)
+# Émission : `led` garde la valeur d'A01 (matériau partagé) ; `ecran` éteint ;
+# `ecran_allume` éclaire la face avant de la dalle (règle 36, A14).
+EMISSION = {"led": 0.1, "ecran": 0.0, "ecran_allume": 0.4}
 PLATEAU_Z = 0.75                                # dessus du plateau d'A03
 
 # --- Écran (repère de la pièce, règle 17) ------------------------------------------
@@ -40,9 +41,10 @@ DALLE_X, DALLE_Y, DALLE_Z = (0.17, 0.20), (1.7, 2.5), (0.90, 1.25)
 CENTRE_Y = 2.1                                  # milieu de la dalle
 RAYON_COURBURE = 1.5                            # concave vers la chaise (x positif)
 COLONNES_DALLE = 12
+NORMALE_AVANT = 0.8                             # face avant et premier segment du biseau
 BISEAU_DALLE, SEGMENTS_DALLE = 0.005, 2
 # Index des matériaux de `obj_ecran`.
-ECRAN, BLANC, ACCENT, LED = 0, 1, 2, 3
+ECRAN, BLANC, ACCENT, LED, ALLUME = 0, 1, 2, 3, 4
 
 # Fenêtres en relief : (nombre, largeur, (z0, z1)) par rangée, centrées sur CENTRE_Y.
 RANGEES_FENETRES = ((3, 0.22, (1.085, 1.215)), (2, 0.34, (0.935, 1.065)))
@@ -231,6 +233,11 @@ def ecran(col):
                   segments=SEGMENTS_DALLE)
     courber(dalle, o)
     lisser(dalle)
+    # Face avant allumée (règle 36). Le premier segment du biseau, lissé avec elle, la suit :
+    # sinon leurs sommets communs seraient dédoublés dans le .glb.
+    for f in dalle.faces:
+        if f.normal.x > NORMALE_AVANT:
+            f.material_index = ALLUME
     pieces = [dalle]
     for n, (y, z) in enumerate(fenetres()):
         pieces += fenetre(n, y, z, o)
@@ -247,8 +254,8 @@ def ecran(col):
 
     pieces.append(relief(BANDEAU, o, LED, cachees=dans_une(DALLE_PLATE)))
 
-    obj = assembler("obj_ecran", pieces, o, ["ecran", "blanc_meuble", "accent", "led"],
-                    col, EMISSION)
+    obj = assembler("obj_ecran", pieces, o, ["ecran", "blanc_meuble", "accent", "led",
+                                              "ecran_allume"], col, EMISSION)
     extras(obj, pf_section="skills")
     bord = DALLE_X[1] + fleche(DALLE_Y[1])
     print(f"obj_ecran : face avant en x = {DALLE_X[1]:.3f} au milieu, {bord:.4f} aux bords "

@@ -34,12 +34,34 @@ describe('état', () => {
     expect(etat.getState().menuOuvert).toBe(false);
     etat.getState().definirSection(null);
     expect(etat.getState().section).toBeNull();
+    etat.getState().definirNuitPrete();
+    expect(etat.getState().nuit).toBe(false);
     etat.getState().basculerNuit();
     expect(etat.getState().nuit).toBe(true);
     etat.getState().definirChargement('erreur');
     etat.getState().reessayer();
     expect(etat.getState().chargement).toBe('attente');
     expect(etat.getState().essai).toBe(1);
+  });
+});
+
+describe('carte de nuit', () => {
+  it('attend la carte : la nuit demandée trop tôt vient quand elle arrive', () => {
+    const etat = creerEtat('fr', null);
+    etat.getState().basculerNuit();
+    expect(etat.getState()).toMatchObject({ nuit: false, nuitDemandee: true });
+    etat.getState().definirNuitPrete();
+    expect(etat.getState()).toMatchObject({ nuit: true, nuitDemandee: false });
+    etat.getState().basculerNuit();
+    expect(etat.getState().nuit).toBe(false);
+  });
+
+  it('oublie la demande si le visiteur clique une seconde fois avant l’arrivée', () => {
+    const etat = creerEtat('fr', null);
+    etat.getState().basculerNuit();
+    etat.getState().basculerNuit();
+    etat.getState().definirNuitPrete();
+    expect(etat.getState()).toMatchObject({ nuit: false, nuitDemandee: false });
   });
 });
 

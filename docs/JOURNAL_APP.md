@@ -2,6 +2,46 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A14b · Test du mouvement stable sur la CI (2026-12-22)
+
+- **Résumé** : sur GitHub, le test « le mouvement dure, sauf si le visiteur demande moins d'animations » échouait sur téléphone. Sur cette machine lente, une image pouvait arriver plus de 1,2 s après le clic : le mouvement finissait en une seule image, avant que le test ne regarde. Le test observe maintenant le mouvement dans la page, dès le clic, et vérifie qu'il a commencé et qu'il a duré au moins 1,2 s. Ni changement du site, ni tentative en plus, ni limite de temps relevée.
+- **Fichiers créés** : aucun.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : `tests/e2e/studio.spec.ts`, `tests/e2e/outils.ts`, `docs/rapports/A14.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/A14.md](rapports/A14.md), partie 12
+
+## A16b · Affiches originales générées par script (2026-12-22)
+
+- **Résumé** : les deux tableaux portent maintenant des affiches originales, dessinées par `lib/affiches.py` : un pin (« MATSU ») et une montagne (« 七転び八起き »). Les visuels d'A16, que Loïc n'avait pas le droit de publier, sont retirés du projet. Places, tailles et cadres inchangés. Bake refait : 16 minutes sur un Mac au repos, mêmes octets que les deux précédents (46 et 60 minutes, Mac occupé). Toujours 93 appels de dessin en vue d'ensemble ; premier chargement de 4,84 Mo. Accord entre Blender et le site à 1,2 % près au pire sur les trois zones habituelles.
+- **Fichiers créés** : `assets-3d/scripts/lib/affiches.py`, `assets-3d/textures/affiches.png`.
+- **Fichiers supprimés** : la première image des affiches.
+- **Fichiers modifiés** : voir le rapport. Dans l'entrée A16 ci-dessous, seules les mentions des anciens visuels sont retirées.
+- **Rapport** : [docs/rapports/A16.md](rapports/A16.md), partie 6
+
+## A16 · Tableaux et raquette au mur (2026-12-21)
+
+- **Résumé** : deux tableaux encadrés aux murs, et la raquette accrochée au-dessus des guitares (même branche qu'A14 et A15). 93 appels de dessin en vue d'ensemble ; premier chargement de 4,86 Mo.
+- **Fichiers créés** : `assets-3d/scripts/a16_tableaux.py`, `assets-3d/export/a16.glb`, `assets-3d/apercus/a16.png`, `docs/rapports/A16.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A16.md](rapports/A16.md)
+
+## A15 · Lampions japonais (2026-12-18)
+
+- **Résumé** : deux lampions japonais aux bouts des murs (demande de Loïc pendant A14, même branche), éteints le jour et allumés la nuit. 92 appels de dessin en vue d'ensemble ; premier chargement de 4,73 Mo.
+- **Fichiers créés** : `assets-3d/scripts/a15_lampions.py`, `assets-3d/export/a15.glb`, `assets-3d/apercus/a15.png`, `docs/rapports/A15.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A15.md](rapports/A15.md)
+
+## A14 · Éclairage précalculé (2026-12-18)
+
+- **Résumé** : la pièce a sa vraie lumière, de jour et de nuit, calculée une fois dans Blender et affichée par le site comme carte de lumière. Plus de soleil, d'ombres ni d'ambiance en direct : 91 appels de dessin en vue d'ensemble, au lieu de 130 (260 avec les ombres). Premier chargement de 4,54 Mo ; la carte de nuit (0,29 Mo) arrive après l'affichage de la pièce. Accord entre Blender et le site à 0,9 % près au pire sur les trois zones mesurées. La nuit, un clair de lune entre par la fenêtre (demande de Loïc).
+- **Fichiers créés** : `assets-3d/scripts/a14_eclairage.py`, `assets-3d/export/bake/` (`atlas.json`, `jour.webp`, `nuit.webp`, `eclairage.json`), `assets-3d/apercus/a14_jour.png`, `assets-3d/apercus/a14_nuit.png`, `outils/atlas.mjs`, `outils/regroupement.mjs`, `src/scene/eclairage.ts`, `src/scene/blocs.ts`, `tests/unitaires/eclairage.test.ts`, `tests/unitaires/blocs.test.ts`, `tests/e2e/eclairage.spec.ts`, `docs/rapports/A14.md`.
+- **Fichiers supprimés** : `src/scene/lumiere.ts`, remplacé par `src/scene/eclairage.ts`.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A14.md](rapports/A14.md)
+
 ## P01b · Tests par section pour la CI (2026-12-18)
 
 - **Résumé** : sur GitHub, le test « chaque section s'ouvre depuis le menu » atteignait la limite de 120 s. Les deux tests qui parcouraient les 12 sections en boucle (depuis le menu, depuis la 3D) sont découpés en un test par section, avec les mêmes vérifications. Le plus long test passe de 46,2 s à 8,4 s en local ; on compte 70 tests Playwright au lieu de 26, verts trois fois de suite. Ni timeout relevé, ni retry, ni changement du site.
