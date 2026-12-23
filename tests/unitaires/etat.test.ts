@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { creerEtat } from '../../src/etat';
+import { TEXTES } from '../../src/i18n';
 import { placeLibre } from '../../src/mise-en-page';
 import { coinsDesMaillages, lirePiece } from '../../src/scene/lecture';
 import { Regie } from '../../src/scene/regie';
@@ -42,6 +43,26 @@ describe('état', () => {
     etat.getState().reessayer();
     expect(etat.getState().chargement).toBe('attente');
     expect(etat.getState().essai).toBe(1);
+  });
+});
+
+describe('compteur de bugs', () => {
+  it('compte chaque bug une fois, sans toucher à la section ouverte', () => {
+    const etat = creerEtat('fr', 'skills');
+    etat.getState().definirBugsTotal(5);
+    expect(etat.getState().bugsAttrapes).toEqual([]);
+    etat.getState().attraperBug(3);
+    etat.getState().attraperBug(3);
+    etat.getState().attraperBug(1);
+    expect(etat.getState().bugsAttrapes).toEqual([3, 1]);
+    expect(etat.getState().section).toBe('skills');
+  });
+
+  it('dit combien de bugs sont corrigés, dans les deux langues', () => {
+    expect(TEXTES.fr.bugs.compteur(1, 5)).toBe('Bugs corrigés : 1/5');
+    expect(TEXTES.en.bugs.compteur(1, 5)).toBe('Bugs fixed: 1/5');
+    expect(TEXTES.fr.bugs.tous).toBe('Tous les bugs sont corrigés. Bien vu !');
+    expect(TEXTES.en.bugs.tous).toBe('All bugs fixed. Nice catch!');
   });
 });
 

@@ -2,6 +2,22 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A17 · Lumière des tiroirs et du tableau blanc (2026-12-22)
+
+- **Résumé** : les tiroirs ouverts n'ont plus de taches, et le tableau effacé ne garde plus la trace de l'écriture, de jour comme de nuit. Les cartes de lumière sont refaites avec une deuxième passe (règle 40 des assets) ; ni la pièce ni le code du site ne changent.
+- **Fichiers créés** : `docs/rapports/A17.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A17.md](rapports/A17.md)
+
+## P02 · Animations et bugs à attraper (2026-12-22)
+
+- **Résumé** : les objets d'une section bougent quand elle s'ouvre (tiroirs, assise, page, écriture, fiches, livres, disque, cordes, raquette, ballon) et reviennent au repos quand elle se ferme. Cinq bugs marchent dans la pièce ; un clic les attrape, un compteur les compte. Un « petit objet » se mesure maintenant en pixels (règle 13) : sur téléphone, le bureau passe de 18 à 25/36 et le carnet de 16 à 25/36, le mug de 25 à 22/36 (accepté par Loïc). 93 appels de dessin en vue d'ensemble ; premier chargement de 4,86 Mo ; aucune image rendue quand rien ne bouge. drei retiré, script de fsevents refusé. Tests : 86 Vitest, 114 Playwright.
+- **Fichiers créés** : `src/scene/animations.ts`, `src/scene/bugs.ts`, `src/scene/cadence.ts`, `src/scene/pages.ts`, `src/scene/surfaces.ts`, `src/interface/Compteur.tsx`, `tests/unitaires/animations.test.ts`, `tests/unitaires/bugs.test.ts`, `tests/e2e/animations.spec.ts`, `tests/e2e/bugs.spec.ts`, `docs/rapports/P02.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/P02.md](rapports/P02.md)
+
 ## A14b · Test du mouvement stable sur la CI (2026-12-22)
 
 - **Résumé** : sur GitHub, le test « le mouvement dure, sauf si le visiteur demande moins d'animations » échouait sur téléphone. Sur cette machine lente, une image pouvait arriver plus de 1,2 s après le clic : le mouvement finissait en une seule image, avant que le test ne regarde. Le test observe maintenant le mouvement dans la page, dès le clic, et vérifie qu'il a commencé et qu'il a duré au moins 1,2 s. Ni changement du site, ni tentative en plus, ni limite de temps relevée.

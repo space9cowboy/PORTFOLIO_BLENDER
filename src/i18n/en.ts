@@ -35,6 +35,10 @@ export const en: Textes = {
   scene: {
     description: '3D bedroom office. Click an object to open its section, or use the menu.',
   },
+  bugs: {
+    compteur: (attrapes, total) => `Bugs fixed: ${attrapes}/${total}`,
+    tous: 'All bugs fixed. Nice catch!',
+  },
   sections: {
     about: { titre: 'About', ancre: 'about' },
     skills: { titre: 'Skills', ancre: 'skills' },

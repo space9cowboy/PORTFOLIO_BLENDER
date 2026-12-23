@@ -21,6 +21,9 @@ export interface Etat {
   /** Vrai quand la caméra a fini son mouvement. */
   mouvementFini: boolean;
   menuOuvert: boolean;
+  /** Numéros des bugs attrapés, dans l'ordre. Oubliés à la fin de la visite. */
+  bugsAttrapes: number[];
+  bugsTotal: number;
 
   definirLangue: (langue: Langue) => void;
   definirSection: (section: CleSection | null) => void;
@@ -31,6 +34,8 @@ export interface Etat {
   definirSurvol: (survol: Etat['survol']) => void;
   definirMouvementFini: (fini: boolean) => void;
   definirMenuOuvert: (ouvert: boolean) => void;
+  definirBugsTotal: (total: number) => void;
+  attraperBug: (numero: number) => void;
 }
 
 export function creerEtat(langue: Langue, section: CleSection | null) {
@@ -46,6 +51,8 @@ export function creerEtat(langue: Langue, section: CleSection | null) {
     survol: null,
     mouvementFini: true,
     menuOuvert: false,
+    bugsAttrapes: [],
+    bugsTotal: 0,
     definirLangue: (l) => set({ langue: l }),
     definirSection: (s) => set({ section: s, menuOuvert: false }),
     basculerNuit: () =>
@@ -57,6 +64,11 @@ export function creerEtat(langue: Langue, section: CleSection | null) {
     definirSurvol: (survol) => set({ survol }),
     definirMouvementFini: (fini) => set({ mouvementFini: fini }),
     definirMenuOuvert: (ouvert) => set({ menuOuvert: ouvert }),
+    definirBugsTotal: (total) => set({ bugsTotal: total }),
+    attraperBug: (numero) =>
+      set((e) =>
+        e.bugsAttrapes.includes(numero) ? e : { bugsAttrapes: [...e.bugsAttrapes, numero] },
+      ),
   }));
 }
 

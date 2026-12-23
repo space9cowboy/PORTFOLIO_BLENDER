@@ -2,6 +2,13 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A17 · Lumière des tiroirs et du tableau blanc (2026-12-22)
+
+- **Résumé** : `a14_eclairage.py` fait une deuxième passe, tiroirs ouverts et écriture retirée, pour éclairer ce que ces objets découvrent. Elle remplace 2,5 % de la carte. Règle 40 ajoutée.
+- **Triangles, `.glb` et atlas** : inchangés (`room.glb` `50a29747…`).
+- **Bake** refait : deux lancements identiques à l'octet, 16 minutes chacun. `jour.webp` 422 276 octets, `nuit.webp` 330 712 octets, facteur 2 pour les deux.
+- **Écarts** : aucun. Détails dans [le rapport](../docs/rapports/A17.md).
+
 ## A16b · Affiches originales générées par script (2026-12-22)
 
 - **Résumé** : `textures/affiches.png` (884 × 519, 80 489 octets, empreinte `41f6651e…`) est dessinée par `scripts/lib/affiches.py`, sans image ni tracé importé, et remplace les visuels d'A16. Le tableau du mur gauche s'appelle `deco_tableau_pin`. Couleur de palette `affiches` : `#A2ADB5`. Règle 39 mise à jour.

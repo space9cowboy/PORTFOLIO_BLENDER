@@ -1,7 +1,4 @@
-import { Box3, PerspectiveCamera, Vector3 } from 'three';
-import type { Cadre } from '../mise-en-page';
-import type { Selecteur } from './clic';
-import type { Piece } from './lecture';
+import { pixelsTouches, type Champ, type Surfaces } from './surfaces';
 
 /** Outils du mode de contrôle (`?debug=1`) : zones visibles et essais de clics. */
 export interface Zone {
@@ -11,59 +8,29 @@ export interface Zone {
   pixels: number;
 }
 
-interface Contexte {
-  piece: Piece;
-  selecteur: Selecteur;
-  camera: PerspectiveCamera;
-  largeur: number;
-  hauteur: number;
-  cadre: Cadre;
-}
-
-function boiteEcran(c: Contexte, cle: string): Cadre | null {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  const p = new Vector3();
-  for (const cl of c.piece.cliquables.filter((k) => k.cle === cle)) {
-    const b = new Box3().setFromObject(cl.racine);
-    for (let i = 0; i < 8; i++) {
-      p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
-      p.project(c.camera);
-      const x = ((p.x + 1) / 2) * c.largeur;
-      const y = ((1 - p.y) / 2) * c.hauteur;
-      x0 = Math.min(x0, x);
-      y0 = Math.min(y0, y);
-      x1 = Math.max(x1, x);
-      y1 = Math.max(y1, y);
-    }
-  }
-  const g = Math.max(x0, c.cadre.gauche);
-  const h = Math.max(y0, c.cadre.haut);
-  const d = Math.min(x1, c.cadre.gauche + c.cadre.largeur);
-  const b = Math.min(y1, c.cadre.haut + c.cadre.hauteur);
-  if (!(d > g && b > h)) return null;
-  return { gauche: g, haut: h, largeur: d - g, hauteur: b - h };
+interface Contexte extends Champ {
+  surfaces: Surfaces;
+  /** Vrai si un clic à ce point attrape un bug : il passe avant toute section. */
+  bugAuPoint?: (x: number, y: number) => boolean;
 }
 
 /** Pixels où un rayon touche l'objet de la section, triés du centre de la zone vers le bord. */
 function pixelsVisibles(c: Contexte, cle: string): { points: [number, number][]; pas: number } {
-  const boite = boiteEcran(c, cle);
-  if (!boite) return { points: [], pas: 1 };
-  const pas = Math.max(1, Math.ceil(Math.sqrt((boite.largeur * boite.hauteur) / 4000)));
-  const points: [number, number][] = [];
-  for (let y = Math.floor(boite.haut) + 0.5; y < boite.haut + boite.hauteur; y += pas) {
-    for (let x = Math.floor(boite.gauche) + 0.5; x < boite.gauche + boite.largeur; x += pas) {
-      if (c.selecteur.toucher(c.camera, x, y, c.largeur, c.hauteur)?.cle === cle)
-        points.push([x, y]);
-    }
-  }
+  const { points, pas } = pixelsTouches(c, cle, 4000);
   if (points.length === 0) return { points, pas };
   const cx = points.reduce((s, p) => s + p[0], 0) / points.length;
   const cy = points.reduce((s, p) => s + p[1], 0) / points.length;
   points.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
   return { points, pas };
+}
+
+/** Clé de la section qu'un clic à ce point ouvre, ou null. */
+function cleAuPoint(c: Contexte, x: number, y: number, rayon: number): string | null {
+  if (c.bugAuPoint?.(x, y)) return null;
+  const surface = c.surfaces.lire(c);
+  return (
+    c.selecteur.choisirAuPoint(c.camera, x, y, c.largeur, c.hauteur, rayon, surface)?.cle ?? null
+  );
 }
 
 /** Centre de la zone visible de l'objet : le pixel visible le plus proche du barycentre. */
@@ -77,7 +44,7 @@ export function zoneVisible(c: Contexte, cle: string): Zone | null {
 export function pointCliquable(c: Contexte, cle: string, rayon: number): Zone | null {
   const { points, pas } = pixelsVisibles(c, cle);
   for (const [x, y] of points) {
-    if (c.selecteur.choisirAuPoint(c.camera, x, y, c.largeur, c.hauteur, rayon)?.cle === cle) {
+    if (cleAuPoint(c, x, y, rayon) === cle) {
       return { x, y, pixels: points.length * pas * pas };
     }
   }
@@ -108,9 +75,8 @@ export function essaiClics(c: Contexte, cle: string, rayon: number): EssaiClics 
   let avec = 0;
   let sans = 0;
   for (const [x, y] of disque(zone.x, zone.y, rayon)) {
-    if (c.selecteur.choisirAuPoint(c.camera, x, y, c.largeur, c.hauteur, rayon)?.cle === cle)
-      avec++;
-    if (c.selecteur.choisirAuPoint(c.camera, x, y, c.largeur, c.hauteur, 0)?.cle === cle) sans++;
+    if (cleAuPoint(c, x, y, rayon) === cle) avec++;
+    if (c.selecteur.toucher(c.camera, x, y, c.largeur, c.hauteur)?.cle === cle) sans++;
   }
   return { cle, zone, avec, sans, total: 36 };
 }

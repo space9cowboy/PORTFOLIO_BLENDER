@@ -53,5 +53,6 @@ export interface Textes {
   chargement: { texte: string; erreur: string; reessayer: string };
   sansWebgl: { image: string; message: string };
   scene: { description: string };
+  bugs: { compteur: (attrapes: number, total: number) => string; tous: string };
   sections: Record<CleSection, TexteSection>;
 }

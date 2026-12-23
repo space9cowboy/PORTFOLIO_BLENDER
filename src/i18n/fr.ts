@@ -36,6 +36,10 @@ export const fr: Textes = {
     description:
       'Chambre-bureau en 3D. Cliquez sur un objet pour ouvrir sa section, ou utilisez le menu.',
   },
+  bugs: {
+    compteur: (attrapes, total) => `Bugs corrigés : ${attrapes}/${total}`,
+    tous: 'Tous les bugs sont corrigés. Bien vu !',
+  },
   sections: {
     about: { titre: 'À propos', ancre: 'a-propos' },
     skills: { titre: 'Compétences', ancre: 'competences' },
