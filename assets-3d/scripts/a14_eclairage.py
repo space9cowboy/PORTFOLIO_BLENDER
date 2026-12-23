@@ -3,7 +3,8 @@
 Importe a01.glb à a13.glb, a15.glb et a16.glb, place leur carte `uv_bake` dans l'atlas commun
 (atlas.json, écrit par `npm run piece`), puis précalcule avec Cycles deux cartes de lumière : lumière diffuse
 reçue, directe et indirecte, sans la couleur des matériaux. Écrit dans export/bake/ :
-jour.webp, nuit.webp et eclairage.json ; rend apercus/a14_jour.png et a14_nuit.png.
+jour.webp, nuit.webp et eclairage.json. Une deuxième passe, tiroirs ouverts et tableau
+effacé, éclaire ce que les objets animés découvrent (règle 40). Rend apercus/a14_jour.png et a14_nuit.png.
 N'exporte aucun .glb. Commandes de lancement : voir assets-3d/README.md.
 
 Après `--`, pour les essais : `--echantillons N` et `--modes jour,nuit`.
@@ -14,7 +15,7 @@ import json
 import sys
 import time
 from collections import Counter
-from math import radians
+from math import cos, pi, radians, sin, sqrt
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ sys.path.insert(0, str(ASSETS / "scripts" / "lib"))
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -127,6 +128,11 @@ CONTACT = 0.0001                                # deux faces plus proches (m) so
 COUVERTURE = 0.03                               # épaisseur (m) d'une pièce posée sur une autre
 DEHORS = 3.55                                   # y (m) : au-delà, une face vers +y est dehors
 JOINT = 0.002                                   # jeu (m) entre deux faces plaquées
+
+# --- Passe découverte (règle 40) --------------------------------------------------------
+RAYONS = 128                                    # directions essayées depuis chaque texel
+SORTIES = 2                                     # rayons libres qui suffisent à le dire visible
+PORTEE = 1.0                                    # longueur (m) d'un rayon libre : plus qu'un tiroir
 
 
 def lineaire(c):
@@ -290,6 +296,18 @@ def decor_fixe(obj):
     return True
 
 
+def joindre(groupe, nom):
+    """Joint les objets en un seul maillage, nommé `nom`."""
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(obj in groupe)
+    bpy.context.view_layer.objects.active = groupe[0]
+    if len(groupe) > 1:
+        bpy.ops.object.join()
+    joint = bpy.context.view_layer.objects.active
+    joint.name = nom
+    return joint
+
+
 def preparer_piece(atlas):
     """Importe la pièce, la met en atlas et la joint en deux maillages : tout, et la vitre
     (qui ne projette pas d'ombre, comme dans A02)."""
@@ -316,24 +334,51 @@ def preparer_piece(atlas):
             nom = f"mat_{cle_de(emplacement.material)}@lampion"
             emplacement.material = bpy.data.materials.get(nom) or bpy.data.materials.new(nom)
 
+    decouverte = preparer_decouverte(maillages)
     vitres = [o for o in maillages
               if all(cle_de(s.material) == "fenetre" for s in o.material_slots)]
     finaux = []
     for nom, groupe in (("a14_piece", [o for o in maillages if o not in vitres]),
                         ("a14_vitre", vitres)):
-        for obj in bpy.context.view_layer.objects:
-            obj.select_set(obj in groupe)
-        bpy.context.view_layer.objects.active = groupe[0]
-        if len(groupe) > 1:
-            bpy.ops.object.join()
-        joint = bpy.context.view_layer.objects.active
-        joint.name = nom
+        joint = joindre(groupe, nom)
         carte = joint.data.uv_layers["a14_1"]
         joint.data.uv_layers.active = carte
         carte.active_render = True
         finaux.append(joint)
     finaux[1].visible_shadow = False
-    return finaux, fixes
+    return finaux, fixes, decouverte
+
+
+def preparer_decouverte(maillages):
+    """Copie de la pièce pour la deuxième passe (règle 40) : tiroirs ouverts de leur course,
+    sans les écritures qui s'effacent.
+
+    Renvoie ce que cette passe éclaire (tiroirs, leur meuble, les tableaux, joints), le reste
+    de la pièce, et les noms des meubles et des tiroirs, puis ceux des tableaux."""
+    tiroirs = [o for o in maillages if o.get("pf_anim") == "tiroir"]
+    ecritures = [o for o in maillages if o.get("pf_anim") == "ecriture"]
+    a_tiroirs = {o.name for o in tiroirs} | {o.parent.name for o in tiroirs}
+    tableaux = {o.parent.name for o in ecritures}
+    col = collection_propre("A14_DECOUVERTE", collection("APERCU"))
+    cibles, reste = [], []
+    for obj in maillages:
+        if obj in ecritures or all(cle_de(m.material) == "fenetre" for m in obj.material_slots):
+            continue
+        copie = obj.copy()
+        copie.data = obj.data.copy()
+        copie.parent = None
+        copie.matrix_world = obj.matrix_world.copy()
+        if obj in tiroirs:
+            copie.matrix_world @= Matrix.Translation((obj["pf_course"], 0.0, 0.0))
+        copie.name = copie.data.name = f"a14_ouvert_{obj.name}"
+        copie.hide_render = True
+        col.objects.link(copie)
+        (cibles if obj.name in a_tiroirs | tableaux else reste).append(copie)
+    bpy.context.view_layer.update()
+    # Joints : calculés l'un après l'autre, la marge de l'un couvrirait les cases de l'autre.
+    cibles = [joindre(cibles, "a14_ouvert")]
+    print(f"Passe découverte : {', '.join(sorted(a_tiroirs | tableaux))}")
+    return cibles, reste, a_tiroirs, tableaux
 
 
 # --- Lumières ---------------------------------------------------------------------------
@@ -676,6 +721,78 @@ def preparer_couverts(objets, atlas, fixes):
     return lignes, colonnes, u[fait], v[fait]
 
 
+def texels_decouverts(piece, atlas, a_tiroirs, tableaux):
+    """Masque des texels que la passe découverte remplace : ceux des tableaux, et ceux des
+    meubles à tiroirs et de leurs tiroirs qu'on ne voit pas tiroirs fermés. Un texel est
+    caché si moins de SORTIES rayons sur RAYONS, répartis devant lui, vont à PORTEE sans rien
+    toucher. Le bord de chaque îlot suit son texel calculé le plus proche."""
+    n = atlas["taille"]
+    numero = np.full((n, n), -1, dtype=np.int32)
+    vises = []
+    for nom, noeud in atlas["noeuds"].items():
+        for *_, x, y, w, h in noeud["ilots"]:
+            if nom in a_tiroirs:
+                numero[max(0, n - y - h - 2):n - y + 2, max(0, x - 2):x + w + 2] = len(vises)
+                vises.append(nom)
+    me, m = piece.data, piece.matrix_world
+    points = [m @ v.co for v in me.vertices]
+    me.calc_loop_triangles()
+    arbre = BVHTree.FromPolygons(points, [tuple(t.vertices) for t in me.loop_triangles])
+    # Directions fixes, réparties sur la demi-sphère (spirale de Fibonacci).
+    directions = []
+    for k in range(RAYONS):
+        z = (k + 0.5) / RAYONS
+        a = k * pi * (3 - sqrt(5))
+        directions.append((sqrt(1 - z * z) * cos(a), sqrt(1 - z * z) * sin(a), z))
+    uv = me.uv_layers["a14_1"].uv
+    connu = np.zeros((n, n), dtype=bool)
+    cache = np.zeros((n, n), dtype=bool)
+    for t in me.loop_triangles:
+        T = np.array([uv[i].vector for i in t.loops], dtype=np.float64) * n
+        cx, cy = np.clip(T.mean(axis=0).astype(int), 0, n - 1)
+        if numero[cy, cx] < 0:
+            continue
+        a, b, c = (points[i] for i in t.vertices)
+        normale = (b - a).cross(c - a)
+        (ax, ay), (bx, by), (dx, dy) = T
+        d = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax)
+        if normale.length < 1e-14 or abs(d) < 1e-12:
+            continue
+        normale.normalize()
+        base = normale.to_track_quat("Z", "Y").to_matrix()
+        rayons = [base @ Vector(v) for v in directions]
+        x0, y0 = np.maximum(np.floor(T.min(axis=0)), 0).astype(int)
+        x1, y1 = np.minimum(np.ceil(T.max(axis=0)), n).astype(int)
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                px, py = x + 0.5, y + 0.5
+                kb = ((px - ax) * (dy - ay) - (py - ay) * (dx - ax)) / d
+                kc = ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / d
+                if kb < 0 or kc < 0 or kb + kc > 1:
+                    continue
+                p = a + (b - a) * kb + (c - a) * kc + normale * 1e-4
+                libres = 0
+                for rayon in rayons:
+                    libres += arbre.ray_cast(p, rayon, PORTEE)[0] is None
+                    if libres >= SORTIES:
+                        break
+                connu[y, x] = True
+                cache[y, x] = libres < SORTIES
+    nombre = int(cache.sum())
+    for _ in range(MARGE):
+        avant = connu.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            voisin = np.roll(avant, (dy, dx), (0, 1)) & ~connu
+            voisin &= (np.roll(numero, (dy, dx), (0, 1)) == numero) & (numero >= 0)
+            cache[voisin] = np.roll(cache, (dy, dx), (0, 1))[voisin]
+            connu |= voisin
+    for nom in sorted(tableaux):
+        cache |= texels_de(nom, atlas)
+    print(f"Texels découverts : {nombre} cachés tiroirs fermés ; {cache.sum()} remplacés avec "
+          f"leur bord et les tableaux ({cache.mean():.1%} de la carte)")
+    return cache
+
+
 def lire_bilineaire(carte, u, v):
     """Lecture bilinéaire de la carte aux points (u, v), en pixels."""
     n = carte.shape[0]
@@ -807,25 +924,47 @@ def enregistrer_webp(carte, facteur, chemin):
     img.save_render(str(chemin), scene=s)
 
 
-def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, echantillons):
+def precalculer(cibles, image_cible):
+    """Lance le bake des objets `cibles` dans l'image ; renvoie la carte et la durée."""
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(obj in cibles)
+    bpy.context.view_layer.objects.active = cibles[0]
+    debut = time.time()
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=MARGE,
+                        margin_type="ADJACENT_FACES", use_clear=True, target="IMAGE_TEXTURES")
+    return lire(image_cible), time.time() - debut
+
+
+def cuire_decouverte(objets, decouverte, cible):
+    """Deuxième passe : tiroirs ouverts, tableaux effacés. Renvoie la carte débruitée, ses
+    texels vides et la durée. La pièce au repos est rendue visible à la fin."""
+    cibles, reste, fins = decouverte
+    objets[0].hide_render = True
+    for obj in cibles + reste:
+        obj.hide_render = False
+    carte, duree = precalculer(cibles, cible)
+    for obj in cibles + reste:
+        obj.hide_render = True
+    objets[0].hide_render = False
+    lignes, colonnes, u, v = fins
+    carte[lignes, colonnes] = lire_bilineaire(carte, u, v)
+    vide = carte.max(axis=2) <= 0.0
+    return debruiter(carte), vide, duree
+
+
+def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, decouverte, masque,
+          echantillons):
     """Précalcule la carte du mode et l'enregistre. Renvoie son facteur et la part écrêtée."""
     r = MODES[mode]
     n = atlas["taille"]
     eclairer(mode)
     cible = image("a14_bake", n)
-    poser(objets, lambda cle: materiau_bake(
+    poser(objets + decouverte[0] + decouverte[1], lambda cle: materiau_bake(
         cle, r["emission_bake"].get(cle.partition("@")[0], 0.0), cible,
         transparent=cle in r.get("transparents", ()),
         translucide=r.get("abat_jour", 0.0) if cle == "accent@abat_jour" else 0.0))
     regler_cycles(echantillons)
-    for obj in bpy.context.view_layer.objects:
-        obj.select_set(obj in objets)
-    bpy.context.view_layer.objects.active = objets[0]
-    debut = time.time()
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, margin=MARGE,
-                        margin_type="ADJACENT_FACES", use_clear=True, target="IMAGE_TEXTURES")
-    duree = time.time() - debut
-    carte = lire(cible)
+    carte, duree = precalculer(objets, cible)
     carte[caches] = 0.0
     # Les texels cachés d'abord : un coin de lame trop fin peut reprendre celui d'un flanc.
     for lignes, colonnes, u, v in (couverts, fins):
@@ -834,13 +973,16 @@ def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, echantill
     vide = carte.max(axis=2) <= 0.0
     debut = time.time()
     carte = debruiter(carte)
+    duree_debruitage = time.time() - debut
+    ouverte, vide_ouvert, duree_ouverte = cuire_decouverte(objets, decouverte, cible)
+    carte[masque], vide[masque] = ouverte[masque], vide_ouvert[masque]
     facteur, ecretes = facteur_echelle(carte, couvert)
     valeurs = carte.max(axis=2)[couvert]
     carte = combler(carte, vide)
     chemin = BAKE / f"{mode}.webp"
     enregistrer_webp(carte, facteur, chemin)
     print(f"Carte {mode} : bake {duree:.0f} s ({echantillons} échantillons), débruitage "
-          f"{time.time() - debut:.0f} s, facteur {facteur:g}, {ecretes:.3%} de texels écrêtés, "
+          f"{duree_debruitage:.0f} s, passe découverte {duree_ouverte:.0f} s, facteur {facteur:g}, {ecretes:.3%} de texels écrêtés, "
           f"lumière médiane {np.median(valeurs):.3f}, 99 % sous {np.quantile(valeurs, 0.99):.3f}, "
           f"{chemin.stat().st_size} octets")
     return {"facteur": facteur, "texels_ecretes": round(ecretes, 6)}
@@ -898,16 +1040,19 @@ def main():
     texte_atlas = (BAKE / "atlas.json").read_bytes()
     atlas = json.loads(texte_atlas)
 
-    objets, fixes = preparer_piece(atlas)
+    objets, fixes, (cibles, reste, a_tiroirs, tableaux) = preparer_piece(atlas)
     fins, couvert = preparer_texels(objets, atlas)
     vitre = texels_de(VITRE, atlas)
     caches = texels_caches(objets, atlas, fixes)
     couverts = preparer_couverts(objets, atlas, fixes)
+    masque = texels_decouverts(objets[0], atlas, a_tiroirs, tableaux)
+    decouverte = (cibles, reste, preparer_texels(cibles, atlas)[0])
     chemin = BAKE / "eclairage.json"
     ancien = json.loads(chemin.read_text()) if chemin.exists() else {}
     cartes = ancien.get("cartes", {})
     for mode in modes:
-        mesure = cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, echantillons)
+        mesure = cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches,
+                       decouverte, masque, echantillons)
         apercevoir(mode, objets, mesure["facteur"])
         cartes[mode] = {"fichier": f"{mode}.webp", **mesure}
     eclairage = {
@@ -919,6 +1064,7 @@ def main():
         "lumieres": MODES,
     }
     chemin.write_text(json.dumps(eclairage, ensure_ascii=False, indent=2) + "\n")
+    collection_propre("A14_DECOUVERTE", collection("APERCU"))   # copies inutiles ensuite
     for img in list(bpy.data.images):               # le .blend reste léger
         if img.name.startswith(("a14_", "affiches")):    # et sans copie des affiches
             bpy.data.images.remove(img)
