@@ -54,6 +54,13 @@ puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivi
 - `/fr/` et `/en/` : une vraie page HTML par langue, la même application ;
 - une ancre ouvre une section : `/fr/#competences`, `/en/#skills`. Une ancre inconnue donne la vue d'ensemble.
 
+## Contenus, CV et partage
+
+- **Textes** : ceux des panneaux sont dans `src/i18n/fr.ts` et `src/i18n/en.ts`, sous `contenu` pour chaque section. Leur forme est dans `src/i18n/types.ts` : un texte oublié dans une langue est une erreur de `npm run typecheck`. Les adresses de contact sont dans `src/i18n/liens.ts`.
+- **CV** : pour changer un CV, remplacer le fichier dans `public/cv/` en gardant son nom.
+- **Partage et moteurs de recherche** : titre, description, langues (`hreflang`) et Open Graph sont écrits dans les trois pages HTML, avec l'adresse `https://loicrabearivony.vercel.app`. L'image de partage est `public/partage.jpg` (1200 × 630).
+- **Image de repli** (sans WebGL) : `src/images/piece-repli.jpg`, 300 Ko au plus, tirée de la même capture que l'image de partage.
+
 ## Objets animés et bugs
 
 - Les objets d'une section bougent quand la caméra est arrivée, et reviennent au repos quand elle repart. Les axes, les sens et les courses viennent des extras de `room.glb` (règles 21, 22, 24 à 28, 30, 33 et 38 d'[assets-3d/CONVENTIONS.md](assets-3d/CONVENTIONS.md)) ; les durées sont en tête de `src/scene/animations.ts`.
@@ -65,10 +72,11 @@ puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivi
 
 - `index.html`, `fr/index.html`, `en/index.html` : les trois pages du site ;
 - `src/` : l'application (Vite, React, TypeScript, React Three Fiber, Zustand)
-  - `i18n/` : textes, un fichier par langue (`fr.ts`, `en.ts`) avec le même type ;
+  - `i18n/` : textes et contenus, un fichier par langue (`fr.ts`, `en.ts`) avec le même type ; liens et fichiers des CV (`liens.ts`) ;
   - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic et surfaces à l'écran, objets animés, bugs, cadence des images, éclairage précalculé, mode de contrôle) ;
-  - `interface/` : en-tête, panneau, chargement, image de repli, étiquette, compteur de bugs ;
+  - `interface/` : en-tête, panneau et son contenu, chargement, image de repli, étiquette, compteur de bugs ;
   - `images/` : image de repli sans WebGL ;
+- `public/` : fichiers servis tels quels, les deux CV (`cv/`) et l'image de partage ;
 - `outils/` : assemblage de `room.glb` (`assembler-piece.mjs`), atlas (`atlas.mjs`) et regroupement du décor (`regroupement.mjs`) ;
 - `tests/unitaires/` (Vitest) et `tests/e2e/` (Playwright) ;
 - `.github/workflows/ci.yml` : intégration continue ;
