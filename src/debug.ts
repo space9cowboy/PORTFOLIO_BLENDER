@@ -10,6 +10,14 @@ export interface Mesures {
   appels: number;
   triangles: number;
   vue: string;
+  /** Images rendues depuis le chargement. */
+  images: number;
 }
 
-export const mesures = create<Mesures>()(() => ({ ips: 0, appels: 0, triangles: 0, vue: '' }));
+export const mesures = create<Mesures>()(() => ({
+  ips: 0,
+  appels: 0,
+  triangles: 0,
+  vue: '',
+  images: 0,
+}));

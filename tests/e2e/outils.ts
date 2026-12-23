@@ -1,10 +1,40 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
+export interface Pose {
+  nom: string;
+  type: string;
+  position: number[];
+  rotation: number[];
+  triangles: number;
+  deformation: number;
+  repos: { position: number[]; rotation: number[]; triangles: number; course: number };
+}
+
+export interface BugVu {
+  numero: number;
+  visible: boolean;
+  attrape: boolean;
+  marche: boolean;
+  position: number[];
+  x: number;
+  y: number;
+}
+
 /** Accès au mode de contrôle (`?debug=1`) depuis les tests. */
 export interface Studio {
   etat(): { section: string | null; langue: string; nuit: boolean; chargement: string };
   mouvementFini(): boolean;
   points(rayon: number): Record<string, { x: number; y: number; pixels: number } | null>;
+  /** Point cliquable d'une seule section. */
+  point(cle: string, rayon: number): { x: number; y: number; pixels: number } | null;
+  /** Mouvements en cours, hors caméra et bugs. */
+  mouvements(): { nom: string; type: string; cle: string }[];
+  poses(cle: string): Pose[];
+  bugs(): BugVu[];
+  essaiBug(numero: number, rayonDisque: number, rayon: number): number;
+  compteur(): { attrapes: number; total: number };
+  /** Images rendues par le site depuis le chargement. */
+  images(): number;
   essaiClics(rayon: number): {
     cle: string;
     zone: { x: number; y: number; pixels: number } | null;
@@ -132,6 +162,21 @@ export async function cliquerMenu(page: Page, cle: string): Promise<void> {
     await page.locator('.groupe-titre').click();
   }
   await page.locator(`nav a[data-section="${cle}"]`).click();
+}
+
+/** Tolérance d'un clic, selon qu'il vient d'une souris ou d'un doigt. */
+export function rayonDe(page: Page): number {
+  return estTelephone(page) ? 14 : 6;
+}
+
+/** Point où un clic ouvre la section dans la vue en cours. */
+export async function pointDe(page: Page, cle: string): Promise<{ x: number; y: number }> {
+  const p = await page.evaluate(({ c, r }) => window.__studio?.point(c, r) ?? null, {
+    c: cle,
+    r: rayonDe(page),
+  });
+  if (!p) throw new Error(`aucun point cliquable pour ${cle}`);
+  return p;
 }
 
 /** Clique (ou touche) un point de l'écran. */

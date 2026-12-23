@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useEtat, useStudio } from './contexte';
 import { TEXTES } from './i18n';
 import { Chargement } from './interface/Chargement';
+import { Compteur } from './interface/Compteur';
 import { Controle } from './interface/Controle';
 import { Entete } from './interface/Entete';
 import { Etiquette } from './interface/Etiquette';
@@ -26,6 +27,7 @@ export function App({ webgl }: { webgl: boolean }) {
         <Etiquette />
       </main>
       <Panneau />
+      <Compteur />
       {debug && <Controle />}
     </div>
   );

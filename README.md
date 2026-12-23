@@ -46,7 +46,7 @@ npm run dev -- --host
 
 puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivie de `/fr/`.
 
-**Mode de contrôle** : ajouter `?debug=1` à l'adresse (par exemple `/fr/?debug=1`) affiche les images par seconde, les appels de dessin, les triangles et la vue en cours, et expose `window.__studio` pour les tests. Sans ce paramètre, rien de tout cela n'existe.
+**Mode de contrôle** : ajouter `?debug=1` à l'adresse (par exemple `/fr/?debug=1`) affiche les images par seconde, le nombre d'images rendues, les appels de dessin, les triangles et la vue en cours, et expose `window.__studio` pour les tests (caméra, poses des objets animés, bugs, compteur, points cliquables). Sans ce paramètre, rien de tout cela n'existe.
 
 ## Adresses
 
@@ -54,13 +54,20 @@ puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivi
 - `/fr/` et `/en/` : une vraie page HTML par langue, la même application ;
 - une ancre ouvre une section : `/fr/#competences`, `/en/#skills`. Une ancre inconnue donne la vue d'ensemble.
 
+## Objets animés et bugs
+
+- Les objets d'une section bougent quand la caméra est arrivée, et reviennent au repos quand elle repart. Les axes, les sens et les courses viennent des extras de `room.glb` (règles 21, 22, 24 à 28, 30, 33 et 38 d'[assets-3d/CONVENTIONS.md](assets-3d/CONVENTIONS.md)) ; les durées sont en tête de `src/scene/animations.ts`.
+- Cinq bugs marchent dans la pièce : un clic les attrape, et un compteur les compte. Leurs réglages sont en tête de `src/scene/bugs.ts`.
+- Une image n'est rendue que si quelque chose bouge ; quand seuls des bugs marchent, 30 par seconde au plus.
+- Si le visiteur a demandé moins d'animations, les objets passent tout de suite à leur pose finale et les bugs restent immobiles.
+
 ## Organisation du dépôt
 
 - `index.html`, `fr/index.html`, `en/index.html` : les trois pages du site ;
 - `src/` : l'application (Vite, React, TypeScript, React Three Fiber, Zustand)
   - `i18n/` : textes, un fichier par langue (`fr.ts`, `en.ts`) avec le même type ;
-  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic, éclairage précalculé, mode de contrôle) ;
-  - `interface/` : en-tête, panneau, chargement, image de repli, étiquette ;
+  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic et surfaces à l'écran, objets animés, bugs, cadence des images, éclairage précalculé, mode de contrôle) ;
+  - `interface/` : en-tête, panneau, chargement, image de repli, étiquette, compteur de bugs ;
   - `images/` : image de repli sans WebGL ;
 - `outils/` : assemblage de `room.glb` (`assembler-piece.mjs`), atlas (`atlas.mjs`) et regroupement du décor (`regroupement.mjs`) ;
 - `tests/unitaires/` (Vitest) et `tests/e2e/` (Playwright) ;

@@ -7,6 +7,7 @@ import {
   expect,
   observerMouvement,
   ouvrir,
+  pointDe,
   SECTIONS,
   test,
   viser,
@@ -49,16 +50,7 @@ for (const cle of SECTIONS) {
 
   test(`la section ${cle} s’ouvre depuis la 3D`, async ({ page }) => {
     await ouvrir(page, '/fr/');
-    const rayon = await page.evaluate((t) => {
-      const s = window.__studio;
-      return t ? (s?.rayons.doigt ?? 14) : (s?.rayons.souris ?? 6);
-    }, estTelephone(page));
-    const p = await page.evaluate(({ r, c }) => window.__studio?.points(r)[c] ?? null, {
-      r: rayon,
-      c: cle,
-    });
-    expect(p, `point visible pour ${cle}`).toBeTruthy();
-    if (!p) return;
+    const p = await pointDe(page, cle);
     await viser(page, p.x, p.y);
     await attendreSection(page, cle);
     await expect(page.locator('#titre-panneau')).toHaveText(TITRES_FR[cle] ?? '');
@@ -69,10 +61,7 @@ for (const cle of SECTIONS) {
 
 test('la lampe et le bouton Jour / Nuit basculent sur place', async ({ page }) => {
   await ouvrir(page, '/fr/');
-  const rayon = estTelephone(page) ? 14 : 6;
-  const lampe = await page.evaluate((r) => window.__studio?.points(r).lamp ?? null, rayon);
-  expect(lampe).toBeTruthy();
-  if (!lampe) return;
+  const lampe = await pointDe(page, 'lamp');
   await viser(page, lampe.x, lampe.y);
   await page.waitForFunction(() => window.__studio?.etat().nuit === true);
   expect(await page.evaluate(() => window.__studio?.etat().section)).toBeNull();
