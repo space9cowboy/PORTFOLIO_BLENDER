@@ -34,11 +34,56 @@ export function estCleSection(cle: string): cle is CleSection {
   return (ORDRE_SECTIONS as readonly string[]).includes(cle);
 }
 
-export interface TexteSection {
+/** Un titre suivi d'une liste courte. */
+export interface Groupe {
+  titre: string;
+  elements: readonly string[];
+}
+
+export interface Experience {
+  poste: string;
+  lieu: string;
+  dates: string;
+  points: readonly string[];
+}
+
+export interface Projet {
+  nom: string;
+  precision?: string;
+  paragraphes: readonly string[];
+}
+
+export interface Diplome {
+  nom: string;
+  lieu: string;
+  dates: string;
+}
+
+/** Contenu du panneau de chaque section. */
+export interface Contenus {
+  about: { accroche: string; texte: string };
+  skills: Record<'qa' | 'front' | 'back' | 'data' | 'outils', Groupe>;
+  experience: Record<'idecsi' | 'lemonway', Experience>;
+  projects: Record<'soundlab' | 'portfolio', Projet>;
+  education: {
+    diplomes: Record<'ia' | 'applications' | 'web' | 'commerce', Diplome>;
+    langues: Groupe;
+  };
+  cv: { accroche: string; texte: string; telecharger: Record<Langue, string> };
+  music: { paragraphes: readonly string[] };
+  guitares: { paragraphes: readonly string[] };
+  tennis: { paragraphes: readonly string[] };
+  basket: { paragraphes: readonly string[] };
+  drawing: { paragraphes: readonly string[] };
+  contact: { accroche: string; courriel: string; linkedin: string; github: string };
+}
+
+export interface TexteSection<C extends CleSection> {
   /** Titre affiché dans le menu, l'étiquette et le panneau. */
   titre: string;
   /** Ancre de l'adresse, sans le « # ». */
   ancre: string;
+  contenu: Contenus[C];
 }
 
 /** Textes d'une langue : une clé manquante est une erreur de typecheck. */
@@ -49,10 +94,10 @@ export interface Textes {
   menu: { titre: string; ouvrir: string; passions: string };
   jourNuit: { jour: string; nuit: string; passerJour: string; passerNuit: string };
   langues: { choisir: string; fr: string; en: string; frLong: string; enLong: string };
-  panneau: { retour: string; contenu: string };
+  panneau: { retour: string };
   chargement: { texte: string; erreur: string; reessayer: string };
   sansWebgl: { image: string; message: string };
   scene: { description: string };
   bugs: { compteur: (attrapes: number, total: number) => string; tous: string };
-  sections: Record<CleSection, TexteSection>;
+  sections: { [C in CleSection]: TexteSection<C> };
 }
