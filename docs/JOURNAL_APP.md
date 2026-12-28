@@ -2,6 +2,12 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## P03c · Le doigt sous Linux (2026-12-28)
+
+- **Résumé** : le test de défilement échouait encore sur GitHub. `Input.synthesizeScrollGesture` ne fait rien défiler sous Linux, même sur une page vide : l'explication « gestes perdus » de P03b était fausse. Le test envoie maintenant de vrais appuis (`Input.dispatchTouchEvent`). Reproduit puis vérifié sous Linux, avec le Chromium 1243 (la CI a le 1260) : `contenu.spec.ts`, 20 sur 20 ; panneau bloqué exprès, le test échoue. Le site ne change pas.
+- **Fichiers créés**, **supprimés** : aucun.
+- **Fichiers modifiés** : `tests/e2e/contenu.spec.ts`, `docs/JOURNAL_APP.md`.
+
 ## P03b · Tests stables sur la CI (2026-12-23)
 
 - **Résumé** : deux tests verts en local échouaient sur GitHub. Le survol d'un bug visait un point que le bug avait déjà quitté : les bugs sont maintenant immobiles dans ce test, et dans celui des cinq bugs sur ordinateur, qui avait le même défaut. Le défilement au doigt répète le geste et ses vérifications ensemble, car le rendu logiciel perd des gestes et retarde des touches ; l'échec exact de la CI n'a pas été reproduit. La mesure de la vitesse du disque, fragile elle aussi sur une machine lente, est corrigée. Ni changement du site, ni relance de test, ni limite de temps globale relevée.

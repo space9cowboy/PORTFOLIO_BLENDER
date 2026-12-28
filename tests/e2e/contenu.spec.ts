@@ -157,14 +157,18 @@ test('un contenu long défile jusqu’à sa dernière ligne, sans bouger la piè
 
   // Au doigt sur téléphone, à la molette sur ordinateur, au-delà de la fin du texte.
   const cdp = await page.context().newCDPSession(page);
-  const doigt = () =>
-    cdp.send('Input.synthesizeScrollGesture', {
-      x,
-      y: y + 100,
-      yDistance: -200,
-      gestureSourceType: 'touch',
-      speed: 1600,
-    });
+  // Un vrai glissement, appui par appui : sous Linux (la CI), `Input.synthesizeScrollGesture`
+  // ne fait rien défiler.
+  const doigt = async () => {
+    const toucher = (type: 'touchStart' | 'touchMove' | 'touchEnd', haut?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: haut === undefined ? [] : [{ x, y: haut }],
+      });
+    await toucher('touchStart', y + 100);
+    for (let i = 1; i <= 10; i++) await toucher('touchMove', y + 100 - i * 20);
+    await toucher('touchEnd');
+  };
   const molette = async () => {
     for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 200);
   };
