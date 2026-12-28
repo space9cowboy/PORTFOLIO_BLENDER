@@ -184,3 +184,18 @@ export async function viser(page: Page, x: number, y: number): Promise<void> {
   if (estTelephone(page)) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
 }
+
+/** À appeler avant d'ouvrir la page : le navigateur n'a plus WebGL. */
+export async function retirerWebgl(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      if (/webgl/.test(type)) return null;
+      return (getContext as (...a: unknown[]) => unknown).call(this, type, ...args);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}

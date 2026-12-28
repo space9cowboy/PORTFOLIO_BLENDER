@@ -2,6 +2,28 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## P03c · Le doigt sous Linux (2026-12-28)
+
+- **Résumé** : le test de défilement échouait encore sur GitHub. `Input.synthesizeScrollGesture` ne fait rien défiler sous Linux, même sur une page vide : l'explication « gestes perdus » de P03b était fausse. Le test envoie maintenant de vrais appuis (`Input.dispatchTouchEvent`). Reproduit puis vérifié sous Linux, avec le Chromium 1243 (la CI a le 1260) : `contenu.spec.ts`, 20 sur 20 ; panneau bloqué exprès, le test échoue. Le site ne change pas.
+- **Fichiers créés**, **supprimés** : aucun.
+- **Fichiers modifiés** : `tests/e2e/contenu.spec.ts`, `docs/JOURNAL_APP.md`.
+
+## P03b · Tests stables sur la CI (2026-12-23)
+
+- **Résumé** : deux tests verts en local échouaient sur GitHub. Le survol d'un bug visait un point que le bug avait déjà quitté : les bugs sont maintenant immobiles dans ce test, et dans celui des cinq bugs sur ordinateur, qui avait le même défaut. Le défilement au doigt répète le geste et ses vérifications ensemble, car le rendu logiciel perd des gestes et retarde des touches ; l'échec exact de la CI n'a pas été reproduit. La mesure de la vitesse du disque, fragile elle aussi sur une machine lente, est corrigée. Ni changement du site, ni relance de test, ni limite de temps globale relevée.
+- **Fichiers créés** : aucun.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : `tests/e2e/animations.spec.ts`, `tests/e2e/bugs.spec.ts`, `tests/e2e/contenu.spec.ts`, `docs/rapports/P03.md`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/P03.md](rapports/P03.md), partie 12
+
+## P03 · Contenu des panneaux (2026-12-23)
+
+- **Résumé** : les 12 panneaux affichent leurs textes en français et en anglais, les deux CV se téléchargent, et le panneau Contact donne l'e-mail, LinkedIn et GitHub. Un contenu long défile sans bouger la pièce, bouton de retour toujours visible. Le site n'a plus `noindex` et porte `hreflang` et Open Graph ; l'image de repli et l'image de partage montrent la pièce actuelle. Premier chargement de 4,87 Mo. Tests : 113 Vitest, 134 Playwright.
+- **Fichiers créés** : `public/cv/` (deux CV), `public/partage.jpg`, `src/i18n/liens.ts`, `src/interface/Contenu.tsx`, `tests/textes.ts`, `tests/unitaires/contenu.test.ts`, `tests/e2e/contenu.spec.ts`, `docs/rapports/P03.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/P03.md](rapports/P03.md)
+
 ## A17 · Lumière des tiroirs et du tableau blanc (2026-12-22)
 
 - **Résumé** : les tiroirs ouverts n'ont plus de taches, et le tableau effacé ne garde plus la trace de l'écriture, de jour comme de nuit. Les cartes de lumière sont refaites avec une deuxième passe (règle 40 des assets) ; ni la pièce ni le code du site ne changent.

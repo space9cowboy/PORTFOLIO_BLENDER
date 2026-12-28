@@ -310,8 +310,11 @@ main:focus {
   right: var(--marge-panneau);
   bottom: var(--marge-panneau);
   width: var(--panneau);
-  padding: 20px 24px;
+  padding: 0 24px 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Un lien atteint au clavier ne se cache pas sous la barre du bouton de retour. */
+  scroll-padding-top: 72px;
   background: var(--papier);
   color: var(--encre);
   border: 1px solid var(--trait);
@@ -319,16 +322,134 @@ main:focus {
   box-shadow: 0 12px 32px rgba(59, 42, 32, 0.2);
 }
 
+/* Le bouton de retour reste en haut du panneau pendant le défilement. */
+.panneau-barre {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -24px;
+  padding: 16px 24px 10px;
+  background: var(--papier);
+}
+
 .panneau h2 {
-  margin: 18px 0 10px;
+  margin: 8px 0 16px;
   font-size: 26px;
   font-weight: 600;
 }
 
-.panneau p {
+.panneau h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.panneau p,
+.panneau ul,
+.panneau dl {
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
+}
+
+.panneau p + p {
+  margin-top: 12px;
+}
+
+.panneau section + section {
+  margin-top: 22px;
+}
+
+.panneau .accroche {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.panneau .details {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+.panneau .details + p {
+  margin-top: 8px;
+}
+
+.panneau section > p:not(.details) {
+  margin-top: 8px;
+}
+
+.panneau ul {
+  margin-top: 8px;
+  padding-left: 20px;
+}
+
+.panneau li + li {
+  margin-top: 6px;
+}
+
+.panneau .liste-courte {
+  margin-top: 2px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Les éléments se suivent sur la ligne, sans jamais être coupés en deux. */
+.panneau .liste-courte li {
+  display: inline-block;
+  margin: 0 0.28em 0 0;
+}
+
+.panneau .liste-courte li:not(:last-child)::after {
+  content: ',';
+}
+
+.panneau dl {
+  margin-top: 16px;
+}
+
+.panneau dt {
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+.panneau dd {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.panneau dd a {
+  display: inline-block;
+  padding: 4px 0;
+  text-underline-offset: 3px;
+}
+
+.panneau .telechargements {
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.telechargements a {
+  display: block;
+  padding: 11px 16px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid var(--encre);
+  border-radius: 6px;
+}
+
+.telechargements li:first-child a {
+  color: var(--papier);
+  background: var(--encre);
+}
+
+.telechargements a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .bouton-retour {
@@ -354,11 +475,16 @@ main:focus {
     height: 45%;
     border-radius: 14px 14px 0 0;
     border-bottom: 0;
-    padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+    padding: 0 18px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .panneau-barre {
+    margin: 0 -18px;
+    padding: 12px 18px 8px;
   }
 
   .panneau h2 {
-    margin-top: 14px;
+    margin-top: 6px;
     font-size: 22px;
   }
 }

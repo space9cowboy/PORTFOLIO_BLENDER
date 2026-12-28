@@ -1,4 +1,6 @@
+import { TEXTES } from '../../src/i18n';
 import { DUREE_MOUVEMENT } from '../../src/scene/vues';
+import { chaines } from '../textes';
 import {
   attendreRepos,
   attendreSection,
@@ -8,6 +10,7 @@ import {
   observerMouvement,
   ouvrir,
   pointDe,
+  retirerWebgl,
   SECTIONS,
   test,
   viser,
@@ -37,7 +40,8 @@ for (const cle of SECTIONS) {
     const titre = page.locator('#titre-panneau');
     await expect(titre).toHaveText(TITRES_FR[cle] ?? '');
     await expect(titre).toBeFocused();
-    await expect(page.locator('.panneau')).toContainText('Contenu à venir.');
+    const [premier] = chaines(TEXTES.fr.sections[cle].contenu);
+    await expect(page.locator('.panneau')).toContainText(premier ?? 'contenu absent');
     // L'objet de la section est visible dans la place libre (hors panneau et en-tête).
     const zone = await page.evaluate((c) => window.__studio?.zone(c) ?? null, cle);
     expect(zone, `objet visible pour ${cle}`).not.toBeNull();
@@ -143,17 +147,7 @@ test('le mouvement dure, sauf si le visiteur demande moins d’animations', asyn
 });
 
 test('sans WebGL : une image de la pièce, le même menu et les mêmes panneaux', async ({ page }) => {
-  await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      type: string,
-      ...args: unknown[]
-    ) {
-      if (/webgl/.test(type)) return null;
-      return (getContext as (...a: unknown[]) => unknown).call(this, type, ...args);
-    } as typeof HTMLCanvasElement.prototype.getContext;
-  });
+  await retirerWebgl(page);
   const pieces: string[] = [];
   page.on('request', (r) => {
     if (r.url().endsWith('.glb')) pieces.push(r.url());
@@ -194,15 +188,17 @@ test('/ envoie vers la langue du navigateur', async ({ browser, baseURL }) => {
   }
 });
 
-test('les pages ont leur langue, leur titre, leur description et noindex', async ({ page }) => {
+test('les pages ont leur langue, leur titre et leur description, sans noindex', async ({
+  page,
+}) => {
   await page.goto('/en/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveTitle('Loïc Rabearivony · The Studio');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /3D portfolio/);
   await page.goto('/fr/');
   await expect(page).toHaveTitle('Loïc Rabearivony · Le Studio');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 });
 
 test('l’en-tête tient sur une ligne à 360 px', async ({ page }) => {
