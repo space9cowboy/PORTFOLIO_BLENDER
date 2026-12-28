@@ -110,7 +110,8 @@ test('le disque tourne tant que la musique est ouverte, puis s’arrête', async
   await cliquerMenu(page, 'music');
   const bilan = await observateur.evaluate((o) => o.fin);
   expect(bilan.bouge).toBe(true);
-  // Vitesse mesurée dans la page, sur 0,6 s environ (moins d'un demi-tour).
+  // Vitesse mesurée dans la page, sur 0,6 s environ (moins d'un demi-tour). Si une image tarde
+  // trop, le disque a pu faire plus d'un tour, invisible dans son angle : la mesure repart.
   const vitesse = await page.evaluate(
     () =>
       new Promise<number>((finir) => {
@@ -125,7 +126,7 @@ test('le disque tourne tant que la musique est ouverte, puis s’arrête', async
           if (i !== images) {
             images = i;
             const t = performance.now() / 1000;
-            depart ??= { t, a: lire() };
+            if (!depart || t - depart.t > 1.4) depart = { t, a: lire() };
             if (t - depart.t > 0.6) {
               const tour = (((lire() - depart.a) % 360) + 360) % 360;
               return finir((tour - 360) / (t - depart.t));

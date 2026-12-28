@@ -56,6 +56,22 @@ async function toucheJusqua(
   }).toPass({ timeout: 15_000 });
 }
 
+/**
+ * Répète un geste jusqu'à ce que `verifier` passe. Comme les touches, un geste peut se perdre
+ * avec le rendu logiciel. De plus, une touche peut agir plusieurs secondes après son appui
+ * (mesuré en P03b : jusqu'à 5,7 s) : un appui en trop de `toucheJusqua` peut alors remonter le
+ * panneau. Les vérifications sont donc dans la boucle, et non après elle.
+ */
+async function gesteJusqua(
+  geste: () => Promise<unknown>,
+  verifier: () => Promise<void>,
+): Promise<void> {
+  await expect(async () => {
+    await geste();
+    await verifier();
+  }).toPass({ timeout: 30_000, intervals: [100] });
+}
+
 for (const langue of ['fr', 'en'] as const) {
   test(`chaque section affiche son contenu (${langue})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -140,24 +156,26 @@ test('un contenu long défile jusqu’à sa dernière ligne, sans bouger la piè
   await toucheJusqua(page, 'Home', (d) => d.haut === 0);
 
   // Au doigt sur téléphone, à la molette sur ordinateur, au-delà de la fin du texte.
-  if (estTelephone(page)) {
-    const cdp = await page.context().newCDPSession(page);
-    for (let i = 0; i < 12 && (await defilement(page)).reste > 1; i++) {
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x,
-        y: y + 100,
-        yDistance: -200,
-        gestureSourceType: 'touch',
-        speed: 1600,
-      });
-    }
-  } else {
-    await page.mouse.move(x, y);
+  const cdp = await page.context().newCDPSession(page);
+  const doigt = () =>
+    cdp.send('Input.synthesizeScrollGesture', {
+      x,
+      y: y + 100,
+      yDistance: -200,
+      gestureSourceType: 'touch',
+      speed: 1600,
+    });
+  const molette = async () => {
     for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 200);
-  }
-  await expect.poll(async () => (await defilement(page)).reste).toBeLessThanOrEqual(1);
-  await expect(derniere).toBeInViewport({ ratio: 1 });
-  await expect(retour).toBeInViewport({ ratio: 1 });
+  };
+  if (!estTelephone(page)) await page.mouse.move(x, y);
+  await gesteJusqua(estTelephone(page) ? doigt : molette, async () => {
+    await expect
+      .poll(async () => (await defilement(page)).reste, { timeout: 1_000 })
+      .toBeLessThanOrEqual(1);
+    await expect(derniere).toBeInViewport({ ratio: 1, timeout: 1_000 });
+    await expect(retour).toBeInViewport({ ratio: 1, timeout: 1_000 });
+  });
   expect(await vue()).toEqual(avant);
 
   // Une autre section repart du haut.

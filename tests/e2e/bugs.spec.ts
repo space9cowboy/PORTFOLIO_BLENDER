@@ -35,6 +35,9 @@ async function attraper(page: Page, numero: number, attendu: string): Promise<vo
 test('les cinq bugs s’attrapent, le compteur va de 0 à 5 et le message s’affiche', async ({
   page,
 }) => {
+  // À la souris, un bug sort de sa zone (10 px) en 3 s de marche : sur une machine lente, le
+  // clic arriverait trop tard. Il reste donc immobile. Au doigt (20 px), il peut marcher.
+  if (!estTelephone(page)) await page.emulateMedia({ reducedMotion: 'reduce' });
   await ouvrir(page, '/fr/');
   await expect(page.locator('.compteur')).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('.compteur-total')).toHaveCount(0);
@@ -86,8 +89,11 @@ test('la zone d’un bug est entière ; à 30 px, le meuble qui le porte répond
 
 test('le survol d’un bug montre une main, sans étiquette', async ({ page }) => {
   test.skip(estTelephone(page), 'pas de survol au doigt');
+  // Bugs immobiles : sur une machine lente, celui-ci quitterait le point relevé avant la souris.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await ouvrir(page, '/fr/');
   const b = await bug(page, 3);
+  expect(b).toMatchObject({ visible: true, marche: false });
   await page.mouse.move(b.x, b.y);
   await expect(page.locator('canvas')).toHaveCSS('cursor', 'pointer');
   await expect(page.locator('.etiquette')).toHaveCount(0);
