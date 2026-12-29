@@ -4,8 +4,10 @@ import { maillages } from './lecture';
 /**
  * Lumière des pages qui tournent. Au repos, le dos d'une page et ce qu'elle couvre sont
  * cachés : la carte de lumière y est noire, et la page tournée découvrirait deux pages
- * noires. Ces faces lisent donc la lumière du dessus de la page, au même endroit. Seule la
- * carte UV de lumière change, une fois, au chargement : ni objet ni appel de dessin en plus.
+ * noires. Ces faces lisent donc la lumière du dessus de la page. Le dessin du dessus y est
+ * peint en sombre : elles ne lisent que la marge vide à côté de lui, étirée sur toute la
+ * page. Seule la carte UV de lumière change, une fois, au chargement : ni objet ni appel de
+ * dessin en plus.
  */
 export function eclairerSousLesPages(racine: Object3D): void {
   racine.traverse((page) => {
@@ -26,6 +28,8 @@ interface Dessus {
   uv: [Vector2, Vector2, Vector2];
   min: Vector3;
   max: Vector3;
+  /** Bande du dessus sans dessin, le long de la reliure (X) : ses deux bouts. */
+  marge: [number, number];
 }
 
 function lireDessus(page: Object3D): Dessus | null {
@@ -52,17 +56,43 @@ function lireDessus(page: Object3D): Dessus | null {
         uv: [lire(a), lire(b), lire(c)],
         min: geometry.boundingBox?.min.clone() ?? new Vector3(),
         max: geometry.boundingBox?.max.clone() ?? new Vector3(),
+        marge: [0, 0],
       };
     }
   }
+  if (meilleur) meilleur.marge = margeVide(page, meilleur);
   return meilleur;
+}
+
+/**
+ * La plus large des deux marges entre le dessin et les bords de la page, le long de X. Seule
+ * sa moitié extérieure est gardée : l'ombre du dessin déborde d'un texel ou deux.
+ */
+function margeVide(page: Object3D, { triangle, min, max }: Dessus): [number, number] {
+  /** Un sommet plus haut que la feuille appartient au dessin, en relief de 0,5 mm. */
+  const relief = 0.0001;
+  let [debut, fin] = [Infinity, -Infinity];
+  for (const { geometry } of maillages(page)) {
+    const { position } = geometry.attributes;
+    if (!position) continue;
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) < triangle.a.y + relief) continue;
+      debut = Math.min(debut, position.getX(i));
+      fin = Math.max(fin, position.getX(i));
+    }
+  }
+  if (debut > fin) return [min.x, max.x];
+  // À largeur égale, à l'arrondi près : la marge du côté des X positifs.
+  return max.x - fin > debut - min.x - relief
+    ? [(fin + max.x) / 2, max.x]
+    : [min.x, (min.x + debut) / 2];
 }
 
 /** Donne aux faces tournées vers `sens` (+1 : haut, −1 : bas), sous la page, sa lumière. */
 function reporter(mesh: Mesh, dessus: Dessus, origine: Vector3, sens: 1 | -1): void {
   const { position, normal, uv1 } = mesh.geometry.attributes;
   if (!position || !normal || !uv1) return;
-  const { triangle, uv, min, max } = dessus;
+  const { triangle, uv, min, max, marge } = dessus;
   const neuf = new Float32Array(uv1.count * 2);
   const p = new Vector3();
   const poids = new Vector3();
@@ -77,8 +107,9 @@ function reporter(mesh: Mesh, dessus: Dessus, origine: Vector3, sens: 1 | -1): v
     if (p.y < triangle.a.y - profondeur) continue;
     if (p.x < min.x - bord || p.x > max.x + bord) continue;
     if (p.z < min.z - bord || p.z > max.z + 0.001) continue;
+    const part = (Math.min(max.x, Math.max(min.x, p.x)) - min.x) / (max.x - min.x);
     p.set(
-      Math.min(max.x, Math.max(min.x, p.x)),
+      marge[0] + part * (marge[1] - marge[0]),
       triangle.a.y,
       Math.min(max.z, Math.max(min.z, p.z)),
     );

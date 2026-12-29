@@ -413,7 +413,7 @@ describe('lumière sous la page', () => {
         }));
       });
 
-  it('le dos de la page et la page découverte lisent la lumière du dessus de la page', () => {
+  it('le dos de la page et la page découverte lisent le dessus de la page, à côté de son dessin', () => {
     const page = seul('page').objet;
     const carnet = page.parent;
     if (!carnet) throw new Error('carnet attendu');
@@ -437,10 +437,36 @@ describe('lumière sous la page', () => {
     expect(horsCarte(dos())).toEqual([]);
     expect(horsCarte(dessous())).toEqual([]);
     expect(gauche()).toEqual(gaucheAvant);
-    // Un coin du dos lit la même lumière que le coin du dessus, au même endroit.
-    for (const s of dos().filter((d) => Math.abs(d.x) > 0.093)) {
-      const face = dessus.find((d) => Math.hypot(d.x - s.x, d.z - s.z) < 1e-5);
-      if (face) expect(Math.hypot(face.u - s.u, face.v - s.v)).toBeLessThan(1e-4);
+    // Les coins de la feuille donnent la place d'un point du dessus dans la carte.
+    const coin = (x: number, z: number) => {
+      const c = dessus.find((s) => s.x * x > 0 && Math.abs(s.z - z) < 1e-5);
+      if (!c) throw new Error('coin attendu');
+      return c;
+    };
+    const [z0, z1] = [Math.min(...dessus.map((s) => s.z)), Math.max(...dessus.map((s) => s.z))];
+    const [gaucheBas, droiteBas, gaucheHaut] = [coin(-1, z0), coin(1, z0), coin(-1, z1)];
+    /** Abscisse (m) du point du dessus que lit un sommet. */
+    const lu = (s: { u: number; v: number }) => {
+      const [du, dv] = [droiteBas.u - gaucheBas.u, droiteBas.v - gaucheBas.v];
+      const t = ((s.u - gaucheBas.u) * du + (s.v - gaucheBas.v) * dv) / (du * du + dv * dv);
+      return gaucheBas.x + t * (droiteBas.x - gaucheBas.x);
+    };
+    // Le dessin du dessus est peint en sombre dans la carte : aucune face découverte ne le
+    // lit, même en partie, et il reste plus d'un texel entre lui et la bande lue.
+    const dessin = sommets(page).filter((s) => s.ny > 0.9 && s.y > (dessus[0]?.y ?? 0) + 1e-4);
+    expect(dessin.length).toBeGreaterThan(0);
+    const texel =
+      (droiteBas.x - gaucheBas.x) /
+      (2048 * Math.hypot(droiteBas.u - gaucheBas.u, droiteBas.v - gaucheBas.v));
+    const decouvertes = [...dos(), ...dessous()].map(lu);
+    const apres = Math.min(...decouvertes) - Math.max(...dessin.map((s) => s.x));
+    const avant = Math.min(...dessin.map((s) => s.x)) - Math.max(...decouvertes);
+    expect(Math.max(apres, avant)).toBeGreaterThan(1.5 * texel);
+    // De la reliure au bord, la lumière garde son dégradé.
+    const [du, dv] = [gaucheHaut.u - gaucheBas.u, gaucheHaut.v - gaucheBas.v];
+    for (const s of dos()) {
+      const t = ((s.u - gaucheBas.u) * du + (s.v - gaucheBas.v) * dv) / (du * du + dv * dv);
+      expect(z0 + t * (z1 - z0)).toBeCloseTo(s.z, 4);
     }
   });
 });

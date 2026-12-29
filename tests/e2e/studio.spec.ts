@@ -76,6 +76,29 @@ test('la lampe et le bouton Jour / Nuit basculent sur place', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Passer en mode nuit' })).toBeVisible();
 });
 
+test('le titre du panneau a le focus sans cadre, un bouton atteint au clavier en a un', async ({
+  page,
+}) => {
+  await ouvrir(page, '/fr/#contact');
+  const titre = page.locator('#titre-panneau');
+  await expect(titre).toBeFocused();
+  // Le navigateur juge ce focus digne d'un cadre : c'est bien le style qui le retire.
+  expect(await titre.evaluate((e) => e.matches(':focus-visible'))).toBe(true);
+  await expect(titre).toHaveCSS('outline-style', 'none');
+
+  const retour = page.getByRole('button', { name: 'Retour à la pièce' });
+  await expect(retour).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Shift+Tab');
+  await expect(retour).toBeFocused();
+  await expect(retour).toHaveCSS('outline-style', 'solid');
+  await expect(retour).toHaveCSS('outline-width', '3px');
+  // Un lien du panneau aussi, après le titre.
+  await page.keyboard.press('Tab');
+  const lien = page.locator('.panneau a').first();
+  await expect(lien).toBeFocused();
+  await expect(lien).toHaveCSS('outline-style', 'solid');
+});
+
 test('Échap et Précédent ramènent à la pièce, le focus revient', async ({ page }) => {
   await ouvrir(page, '/fr/');
   await cliquerMenu(page, 'projects');
