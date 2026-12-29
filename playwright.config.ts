@@ -18,7 +18,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
     locale: 'fr-FR',
     launchOptions: {
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      args: [
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+        // Musique lue sans carte son, comme sur la CI : une vraie sortie peut tarder à s'ouvrir.
+        '--disable-audio-output',
+      ],
     },
   },
   projects: [

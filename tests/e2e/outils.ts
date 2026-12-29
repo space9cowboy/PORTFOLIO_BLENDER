@@ -32,6 +32,8 @@ export interface Studio {
   poses(cle: string): Pose[];
   bugs(): BugVu[];
   essaiBug(numero: number, rayonDisque: number, rayon: number): number;
+  /** Avancement du fondu de la vapeur, de 0 (absente) à 1. */
+  vapeur(): number;
   compteur(): { attrapes: number; total: number };
   /** Images rendues par le site depuis le chargement. */
   images(): number;
@@ -126,7 +128,7 @@ export function observerMouvement(page: Page, cle: string) {
       if (surSection() && window.__studio?.mouvementFini() === false) commence = true;
     };
     const surLien = (e: Event) =>
-      e.target instanceof Element && e.target.closest(`nav a[data-section="${c}"]`) !== null;
+      e.target instanceof Element && e.target.closest(`.menu a[data-section="${c}"]`) !== null;
     // Avant le site, l'heure du clic ; après lui, un premier relevé, avant toute image.
     addEventListener('click', (e) => surLien(e) && (clic = performance.now()), true);
     addEventListener('click', (e) => surLien(e) && noter());
@@ -161,7 +163,7 @@ export async function cliquerMenu(page: Page, cle: string): Promise<void> {
   else if (PASSIONS.includes(cle)) {
     await page.locator('.groupe-titre').click();
   }
-  await page.locator(`nav a[data-section="${cle}"]`).click();
+  await page.locator(`.menu a[data-section="${cle}"]`).click();
 }
 
 /** Tolérance d'un clic, selon qu'il vient d'une souris ou d'un doigt. */
@@ -198,4 +200,41 @@ export async function retirerWebgl(page: Page): Promise<void> {
       return (getContext as (...a: unknown[]) => unknown).call(this, type, ...args);
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
+}
+
+/**
+ * Attend deux secondes de suite sans une seule image, pendant une pause des bugs : la preuve
+ * que plus rien d'autre ne bouge. Les bugs ont une pause commune de plus de 3 s avant 13 s.
+ */
+export async function attendrePauseSansImage(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((finir) => {
+        const s = window.__studio;
+        let images = -1;
+        let debut = 0;
+        const minuterie = setInterval(() => {
+          const i = s?.images() ?? 0;
+          if (i !== images || s?.bugs().some((b) => b.marche)) {
+            images = i;
+            debut = performance.now();
+          } else if (performance.now() - debut > 2000) {
+            clearInterval(minuterie);
+            finir();
+          }
+        }, 50);
+      }),
+  );
+}
+
+/** Attend que la musique joue vraiment : l'élément n'est plus en pause et son temps avance. */
+export async function attendreMusique(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const a = document.querySelector('audio');
+    if (!a || a.paused) return false;
+    const avant = Number(a.dataset.temoin ?? a.currentTime);
+    a.dataset.temoin = String(a.currentTime);
+    return a.currentTime > avant;
+  });
+  await page.locator('audio').evaluate((a) => delete a.dataset.temoin);
 }

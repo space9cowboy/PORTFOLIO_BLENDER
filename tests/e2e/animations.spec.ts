@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
+  attendreMusique,
+  attendrePauseSansImage,
   attendreSection,
   cliquerMenu,
   expect,
@@ -104,15 +106,11 @@ for (const cle of [...TENUES, 'about', ...PASSAGERES]) {
   });
 }
 
-test('le disque tourne tant que la musique est ouverte, puis s’arrête', async ({ page }) => {
-  await ouvrir(page, '/fr/');
-  const observateur = await observerPoses(page, 'music');
-  await cliquerMenu(page, 'music');
-  const bilan = await observateur.evaluate((o) => o.fin);
-  expect(bilan.bouge).toBe(true);
-  // Vitesse mesurée dans la page, sur 0,6 s environ (moins d'un demi-tour). Si une image tarde
-  // trop, le disque a pu faire plus d'un tour, invisible dans son angle : la mesure repart.
-  const vitesse = await page.evaluate(
+/** Vitesse du disque, en degrés par seconde. */
+function vitesseDisque(page: Page): Promise<number> {
+  // Mesurée dans la page, sur 0,6 s environ (moins d'un demi-tour). Si une image tarde trop, le
+  // disque a pu faire plus d'un tour, invisible dans son angle : la mesure repart.
+  return page.evaluate(
     () =>
       new Promise<number>((finir) => {
         const lire = () => {
@@ -137,14 +135,36 @@ test('le disque tourne tant que la musique est ouverte, puis s’arrête', async
         requestAnimationFrame(image);
       }),
   );
+}
+
+test('le disque tourne quand la musique joue dans sa vue, et s’arrête en pause', async ({
+  page,
+}) => {
+  await ouvrir(page, '/fr/#musique');
+  // Section ouverte sans musique : le disque ne bouge pas.
+  const [repos] = await posesAuRepos(page, 'music');
+  const lecteur = page.locator('.lecteur');
+  await lecteur.getByRole('button', { name: 'Lecture' }).click();
+  await attendreMusique(page);
+  await page.waitForTimeout(600); // mise en route : 0,5 s
+  const vitesse = await vitesseDisque(page);
   expect(vitesse).toBeLessThan(-150);
   expect(vitesse).toBeGreaterThan(-250);
+
+  await lecteur.getByRole('button', { name: 'Pause' }).click();
+  const [arrete] = await posesAuRepos(page, 'music');
+  expect(arrete?.rotation).not.toEqual(repos?.rotation);
+  await attendrePauseSansImage(page);
+  expect((await posesAuRepos(page, 'music'))[0]?.rotation).toEqual(arrete?.rotation);
+
+  // La musique reprend, puis continue hors de la vue : le disque, lui, s'arrête.
+  await lecteur.getByRole('button', { name: 'Lecture' }).click();
+  await page.waitForFunction(() => window.__studio?.mouvements().some((m) => m.cle === 'music'));
   await page.keyboard.press('Escape');
   await attendreSection(page, null);
-  const [arrete] = await posesAuRepos(page, 'music');
-  const images = await page.evaluate(() => window.__studio?.images());
-  await page.waitForFunction((i) => window.__studio?.images() !== i, images); // un bug repart
-  expect((await posesAuRepos(page, 'music'))[0]?.rotation).toEqual(arrete?.rotation);
+  await posesAuRepos(page, 'music');
+  expect(await page.locator('audio').evaluate((a: HTMLAudioElement) => a.paused)).toBe(false);
+  await attendrePauseSansImage(page);
 });
 
 for (const cle of PASSAGERES) {

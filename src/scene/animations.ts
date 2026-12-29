@@ -262,6 +262,8 @@ export class Animations {
   readonly objets: ObjetAnime[] = [];
   /** Vue dont les objets sont sortis de leur repos. */
   ouverte: string | null = null;
+  /** Vrai quand la musique joue : le disque ne tourne que dans ce cas (règle 27). */
+  private musique = false;
 
   constructor(racine: Object3D, piece: Piece) {
     racine.updateMatrixWorld(true);
@@ -330,7 +332,7 @@ export class Animations {
       if (PASSAGERS.includes(type)) {
         if (!immediat) a.mouvement = { genre: 'passager', debut: maintenant, residu: valeur };
       } else if (type === 'rotation') {
-        if (!immediat) this.lancerDisque(a, maintenant, VITESSE_DISQUE, LANCEMENT_DISQUE);
+        this.reglerDisque(a, maintenant, immediat);
       } else if (immediat) {
         a.mouvement = { genre: 'fixe', valeur: 1 };
       } else {
@@ -357,9 +359,7 @@ export class Animations {
         continue;
       }
       if (type === 'rotation') {
-        if (mouvement.genre === 'disque' && mouvement.v1 !== 0) {
-          this.lancerDisque(a, maintenant, 0, DUREES.rotation);
-        }
+        this.reglerDisque(a, maintenant, false);
         continue;
       }
       const { valeur } = valeurA(type, mouvement, maintenant);
@@ -385,6 +385,14 @@ export class Animations {
     }
   }
 
+  /** La musique se lance ou se coupe : le disque suit, si sa section est ouverte. */
+  definirMusique(joue: boolean, maintenant: number, immediat: boolean): void {
+    this.musique = joue;
+    for (const a of this.objets) {
+      if (a.type === 'rotation') this.reglerDisque(a, maintenant, immediat);
+    }
+  }
+
   /** Applique les poses à cet instant ; vrai tant qu'un objet bouge encore. */
   avancer(maintenant: number): boolean {
     let bouge = false;
@@ -395,6 +403,15 @@ export class Animations {
       else bouge = true;
     }
     return bouge;
+  }
+
+  /** Le disque tourne dans sa vue quand la musique joue ; sinon, il ralentit et s'arrête. */
+  private reglerDisque(a: ObjetAnime, maintenant: number, immediat: boolean): void {
+    const tourne = this.musique && this.ouverte === a.cle && !immediat;
+    const tournait = a.mouvement.genre === 'disque' && a.mouvement.v1 !== 0;
+    if (tourne === tournait) return;
+    if (tourne) this.lancerDisque(a, maintenant, VITESSE_DISQUE, LANCEMENT_DISQUE);
+    else this.lancerDisque(a, maintenant, 0, DUREES.rotation);
   }
 
   private lancerDisque(a: ObjetAnime, maintenant: number, v1: number, duree: number): void {
