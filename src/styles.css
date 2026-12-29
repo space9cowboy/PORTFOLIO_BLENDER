@@ -338,6 +338,11 @@ main:focus {
   font-weight: 600;
 }
 
+/* Le titre reçoit le focus à l'ouverture, pour les lecteurs d'écran : ce n'est pas un champ. */
+#titre-panneau:focus-visible {
+  outline: none;
+}
+
 .panneau h3 {
   margin: 0;
   font-size: 17px;

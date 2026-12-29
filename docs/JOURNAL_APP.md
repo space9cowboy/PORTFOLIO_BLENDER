@@ -2,6 +2,14 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## P04 · Finitions (2026-12-28)
+
+- **Résumé** : les pages découvertes du carnet n'ont plus de taches, de jour comme de nuit : elles lisent la marge vide de la page dans la carte de lumière, et non plus l'ombre de son dessin. Le titre des panneaux garde le focus mais perd son cadre orange ; les autres éléments gardent le leur au clavier. Ni bake, ni appel de dessin en plus ; premier chargement de 4,87 Mo. Tests : 113 Vitest, 136 Playwright.
+- **Fichiers créés** : `docs/rapports/P04.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : `src/scene/pages.ts`, `src/styles.css`, `tests/unitaires/animations.test.ts`, `tests/e2e/studio.spec.ts`, `docs/JOURNAL_APP.md`.
+- **Rapport** : [docs/rapports/P04.md](rapports/P04.md)
+
 ## P03c · Le doigt sous Linux (2026-12-28)
 
 - **Résumé** : le test de défilement échouait encore sur GitHub. `Input.synthesizeScrollGesture` ne fait rien défiler sous Linux, même sur une page vide : l'explication « gestes perdus » de P03b était fausse. Le test envoie maintenant de vrais appuis (`Input.dispatchTouchEvent`). Reproduit puis vérifié sous Linux, avec le Chromium 1243 (la CI a le 1260) : `contenu.spec.ts`, 20 sur 20 ; panneau bloqué exprès, le test échoue. Le site ne change pas.
