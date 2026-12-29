@@ -8,6 +8,7 @@ import { langueDuChemin, sectionDeLAncre } from './adresses';
 import { ContexteStudio } from './contexte';
 import { modeControle } from './debug';
 import { creerEtat } from './etat';
+import { Lecteur } from './musique/lecteur';
 import { Navigation } from './navigation';
 
 function webglDisponible(): boolean {
@@ -26,7 +27,15 @@ if (!webgl) {
   etat.getState().definirChargement('sans-webgl');
   etat.getState().definirNuitPrete(); // aucune carte de lumière à attendre
 }
-const contexte = { etat, navigation: new Navigation(etat), debug: modeControle(location.search) };
+// Le seul élément audio de la page, hors de React : aucun affichage ne peut le remonter.
+const audio = document.createElement('audio');
+document.body.append(audio);
+const contexte = {
+  etat,
+  navigation: new Navigation(etat),
+  lecteur: new Lecteur(audio),
+  debug: modeControle(location.search),
+};
 
 const racine = document.getElementById('app');
 if (racine) {

@@ -25,6 +25,7 @@ import { eclairerSousLesPages } from './pages';
 import { Regie, type Visee } from './regie';
 import { Surfaces } from './surfaces';
 import { allumer, eteindre, rafraichir } from './surbrillance';
+import { positionCafe, SECTION_VAPEUR, Vapeur } from './vapeur';
 import { chargerCarte, ECLAIRAGE, Eclairage, type Mode } from './eclairage';
 import { appliquer, positionCamera } from './vues';
 
@@ -63,7 +64,7 @@ function viseeDe(section: string | null): Visee {
 }
 
 export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Texture }) {
-  const { etat, navigation, debug } = useStudio();
+  const { etat, navigation, lecteur, debug } = useStudio();
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -72,7 +73,7 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
   const cartes = useRef<Partial<Record<Mode, Texture>>>({});
 
   // Lecture de la pièce, une seule fois.
-  const { piece, regie, selecteur, surfaces, eclairage, animations, bugs } = useMemo(() => {
+  const { piece, regie, selecteur, surfaces, eclairage, animations, bugs, vapeur } = useMemo(() => {
     accelererRayons(racine);
     eclairerSousLesPages(racine);
     const piece = lirePiece(racine);
@@ -87,16 +88,32 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
       eclairage: new Eclairage(racine),
       animations: new Animations(racine, piece),
       bugs: new Bugs(piece.bugs),
+      vapeur: new Vapeur(positionCafe(piece)),
     };
   }, [racine, etat]);
 
-  // Images demandées pour les bugs seulement.
+  // Images demandées pour les bugs et la vapeur seulement.
   const reveil = useMemo(() => new Reveil(() => invalidate()), [invalidate]);
   useEffect(() => () => reveil.annuler(), [reveil]);
+
+  useEffect(() => () => vapeur.liberer(), [vapeur]);
 
   useEffect(() => {
     etat.getState().definirBugsTotal(bugs.liste.length);
   }, [etat, bugs]);
+
+  // Le disque suit la musique, d'où qu'elle soit lancée ou coupée.
+  const suivreMusique = useCallback(() => {
+    const { joue, attente } = lecteur.magasin.getState();
+    animations.definirMusique(joue && !attente, maintenant(), mouvementReduit());
+    invalidate();
+  }, [lecteur, animations, invalidate]);
+  useEffect(() => {
+    suivreMusique();
+    return lecteur.magasin.subscribe((e, avant) => {
+      if (e.joue !== avant.joue || e.attente !== avant.attente) suivreMusique();
+    });
+  }, [lecteur, suivreMusique]);
 
   // Le visiteur change d'avis sur les animations pendant sa visite.
   useEffect(() => {
@@ -106,11 +123,11 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
         animations.fermer(maintenant(), true);
         animations.ouvrir(ouverte, maintenant(), true);
       }
-      invalidate();
+      suivreMusique();
     };
     MOINS_D_ANIMATIONS.addEventListener('change', changement);
     return () => MOINS_D_ANIMATIONS.removeEventListener('change', changement);
-  }, [animations, invalidate]);
+  }, [animations, suivreMusique]);
 
   // Environnement de reflets généré sur place, pour le métal seulement.
   useEffect(() => {
@@ -132,11 +149,12 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
       const carte = cartes.current[mode];
       if (!carte) return;
       eclairage.appliquer(mode, carte);
+      vapeur.definirMode(mode);
       rafraichir();
       scene.background = new Color(ECLAIRAGE[mode].fond);
       invalidate();
     },
-    [eclairage, scene, invalidate],
+    [eclairage, vapeur, scene, invalidate],
   );
 
   // Carte de nuit : demandée juste après le premier affichage de la pièce. Après un échec,
@@ -225,7 +243,7 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     });
   }, [etat, regie, animations, carteJour, appliquerMode, invalidate]);
 
-  // Caméra (une seule, en perspective, déplacée par la régie), objets animés et bugs.
+  // Caméra (une seule, en perspective, déplacée par la régie), objets animés, bugs et vapeur.
   // Une image n'en demande une autre que si quelque chose bouge encore.
   useFrame(() => {
     const t = maintenant();
@@ -238,7 +256,9 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     if (fini) preparerSurfaces();
     const bouge = animations.avancer(t);
     const { vif, attente } = bugs.avancer(t, mouvementReduit());
-    reveil.programmer(t, attente);
+    const surLeMug = regie.visee.type === 'section' && regie.visee.cle === SECTION_VAPEUR;
+    const fume = vapeur.avancer(t, camera, fini && surLeMug, mouvementReduit());
+    reveil.programmer(t, fume ? 0 : attente);
     if (!fini || bouge || vif) invalidate();
     const e = etat.getState();
     if (e.mouvementFini !== fini) e.definirMouvementFini(fini);
@@ -280,6 +300,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     let surUnBug = false;
     let survolPrevu = false;
     let dernier = { x: 0, y: 0 };
+    /** Section activée par le geste en cours, tant qu'il n'est pas fini. */
+    let activee: string | null = null;
 
     const local = (ev: PointerEvent | WheelEvent) => {
       const r = el.getBoundingClientRect();
@@ -319,6 +341,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
 
     const activer = (c: Cliquable) => {
       const e = etat.getState();
+      activee = c.cle;
+      lecteur.ouvrirParClic(c.cle);
       if (e.section === c.cle) {
         animations.rejouer(c.cle, maintenant(), mouvementReduit());
         invalidate();
@@ -333,6 +357,7 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
 
     const appui = (ev: PointerEvent) => {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      activee = null;
       el.setPointerCapture(ev.pointerId);
       const p = local(ev);
       pointeurs.set(ev.pointerId, p);
@@ -400,6 +425,13 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
       if (pointeurs.size === 0) depart = null;
     };
 
+    // Safari peut refuser un son lancé par `pointerup` : `touchend` et `click`, qui le suivent
+    // dans le même geste, le demandent de nouveau. Si la musique joue déjà, rien ne change.
+    const finDuGeste = () => {
+      if (activee) lecteur.ouvrirParClic(activee);
+      activee = null;
+    };
+
     const annule = (ev: PointerEvent) => {
       pointeurs.delete(ev.pointerId);
       depart = null;
@@ -420,6 +452,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     el.addEventListener('pointerdown', appui);
     el.addEventListener('pointermove', deplacement);
     el.addEventListener('pointerup', relache);
+    el.addEventListener('touchend', finDuGeste);
+    el.addEventListener('click', finDuGeste);
     el.addEventListener('pointercancel', annule);
     el.addEventListener('pointerleave', sortie);
     el.addEventListener('wheel', molette, { passive: false });
@@ -428,6 +462,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
       el.removeEventListener('pointerdown', appui);
       el.removeEventListener('pointermove', deplacement);
       el.removeEventListener('pointerup', relache);
+      el.removeEventListener('touchend', finDuGeste);
+      el.removeEventListener('click', finDuGeste);
       el.removeEventListener('pointercancel', annule);
       el.removeEventListener('pointerleave', sortie);
       el.removeEventListener('wheel', molette);
@@ -439,6 +475,7 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     camera,
     etat,
     navigation,
+    lecteur,
     piece,
     regie,
     selecteur,
@@ -554,6 +591,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
           points.length
         );
       },
+      /** Avancement du fondu de la vapeur, de 0 (absente) à 1. */
+      vapeur: () => (vapeur.objet.visible ? vapeur.force : 0),
       compteur: () => ({
         attrapes: etat.getState().bugsAttrapes.length,
         total: etat.getState().bugsTotal,
@@ -581,10 +620,16 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     regie,
     animations,
     bugs,
+    vapeur,
     etat,
     gl,
     scene,
   ]);
 
-  return <primitive object={racine} />;
+  return (
+    <>
+      <primitive object={racine} />
+      <primitive object={vapeur.objet} />
+    </>
+  );
 }

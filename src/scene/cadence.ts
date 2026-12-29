@@ -1,4 +1,4 @@
-/** Temps entre deux images quand seuls des bugs bougent : 30 par seconde au plus. */
+/** Temps entre deux images quand seuls des bugs ou la vapeur bougent : 30 par seconde au plus. */
 export const INTERVALLE_BUGS = 1 / 30;
 /** Avance tolérée sur l'échéance, pour ne pas sauter une image de l'écran pour rien. */
 const TOLERANCE = 0.004;
@@ -19,8 +19,8 @@ export class Cadence {
 }
 
 /**
- * Demande les images dont les bugs ont besoin, et aucune autre : à 30 images par seconde
- * quand l'un d'eux marche, une seule à la fin de la pause quand ils sont tous arrêtés.
+ * Demande les images dont les bugs et la vapeur ont besoin, et aucune autre : à 30 images par
+ * seconde quand l'un d'eux bouge, une seule à la fin de la pause quand tout est arrêté.
  */
 export class Reveil {
   private readonly cadence = new Cadence();
@@ -29,7 +29,7 @@ export class Reveil {
 
   constructor(private readonly demander: () => void) {}
 
-  /** À appeler à chaque image, avec le temps avant la prochaine marche (0 : en marche). */
+  /** À appeler à chaque image, avec le temps avant le prochain mouvement (0 : en cours). */
   programmer(maintenant: number, attente: number | null): void {
     this.annuler();
     this.cadence.rendue(maintenant);

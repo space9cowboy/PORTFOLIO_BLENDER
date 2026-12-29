@@ -177,7 +177,7 @@ main:focus {
   gap: 8px;
 }
 
-.bouton-jour-nuit {
+.bouton-entete {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -293,12 +293,19 @@ main:focus {
   }
 
   .bouton-menu,
-  .bouton-jour-nuit {
+  .bouton-entete {
     padding: 7px 8px;
   }
 
   .langues a {
     padding: 7px 5px;
+  }
+}
+
+/* Très étroit : le bouton de musique ne garde que son icône d'action, pour tenir sur la ligne. */
+@media (max-width: 389px) {
+  .icone-note {
+    display: none;
   }
 }
 
@@ -455,6 +462,157 @@ main:focus {
 .telechargements a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* Onglets Musique et Guitare et basse */
+.onglets {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--trait);
+}
+
+.onglets a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+}
+
+.onglets a:hover {
+  background: rgba(59, 42, 32, 0.07);
+}
+
+.onglets a[aria-current='page'] {
+  font-weight: 600;
+  border-bottom-color: var(--encre);
+}
+
+/* Lecteur de musique */
+.lecteur-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lecteur-commandes {
+  display: flex;
+  gap: 2px;
+}
+
+.lecteur button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lecteur button:hover {
+  background: rgba(59, 42, 32, 0.07);
+}
+
+.lecteur .lecteur-principal,
+.lecteur .lecteur-principal:hover {
+  color: var(--papier);
+  background: var(--encre);
+  border-radius: 50%;
+}
+
+.lecteur-principal[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.progression input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--encre);
+  cursor: pointer;
+}
+
+.progression-temps {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--encre-douce);
+}
+
+.panneau .lecteur-erreur {
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid var(--focus);
+  border-radius: 6px;
+}
+
+.panneau .morceaux {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panneau .morceaux li + li {
+  margin: 0;
+  border-top: 1px solid var(--trait);
+}
+
+.lecteur .morceaux button {
+  width: 100%;
+  gap: 8px;
+  padding: 0 8px 0 4px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.morceaux button[aria-current='true'] {
+  font-weight: 600;
+}
+
+.morceau-marque {
+  display: flex;
+  flex: 0 0 14px;
+}
+
+.morceau-titre {
+  flex: 1;
+}
+
+.morceau-duree {
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--encre-douce);
+}
+
+.panneau .credit {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 3px;
+}
+
+.lecteur + p {
+  margin-top: 12px;
 }
 
 .bouton-retour {

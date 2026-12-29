@@ -1,40 +1,18 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { adresse } from '../adresses';
-import { useEtat, useStudio } from '../contexte';
+import { useEtat, useLecteur, useStudio } from '../contexte';
 import { TEXTES } from '../i18n';
 import {
+  type CleSection,
   LANGUES,
   SECTIONS_FIN,
   SECTIONS_PASSIONS,
   SECTIONS_PRINCIPALES,
-  type CleSection,
   type Langue,
 } from '../i18n/types';
-
-/** Un clic simple est pris en charge par l'application ; un clic avec modificateur reste un lien. */
-function clicSimple(ev: MouseEvent): boolean {
-  return !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0);
-}
-
-function Lien({ cle }: { cle: CleSection }) {
-  const { navigation } = useStudio();
-  const langue = useEtat((e) => e.langue);
-  const ouverte = useEtat((e) => e.section === cle);
-  return (
-    <a
-      href={adresse(langue, cle)}
-      aria-current={ouverte ? 'page' : undefined}
-      data-section={cle}
-      onClick={(ev) => {
-        if (!clicSimple(ev)) return;
-        ev.preventDefault();
-        navigation.allerA(cle);
-      }}
-    >
-      {TEXTES[langue].sections[cle].titre}
-    </a>
-  );
-}
+import { IconeLecture, IconePause } from './Icones';
+import { clicSimple } from './clic-simple';
+import { Lien } from './Lien';
 
 function IconeJourNuit({ nuit }: { nuit: boolean }) {
   return (
@@ -51,8 +29,47 @@ function IconeJourNuit({ nuit }: { nuit: boolean }) {
   );
 }
 
+/** Coupe ou relance la musique depuis n'importe quelle section, de la première lecture à Stop. */
+function BoutonMusique() {
+  const { lecteur } = useStudio();
+  const t = TEXTES[useEtat((e) => e.langue)].musique;
+  const actif = useLecteur((e) => e.actif);
+  const joue = useLecteur((e) => e.joue);
+  if (!actif) return null;
+  const action = joue ? t.couper : t.relancer;
+  return (
+    <button
+      type="button"
+      className="bouton-entete bouton-musique"
+      aria-label={action}
+      title={action}
+      onClick={() => lecteur.basculer()}
+    >
+      <svg
+        className="icone-note"
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M9 17.5V5.5l10-2v12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <ellipse cx="6.6" cy="17.6" rx="2.9" ry="2.4" fill="currentColor" />
+        <ellipse cx="16.6" cy="15.6" rx="2.9" ry="2.4" fill="currentColor" />
+      </svg>
+      {joue ? <IconePause taille={14} /> : <IconeLecture taille={14} />}
+    </button>
+  );
+}
+
 export function Entete() {
-  const { etat, navigation } = useStudio();
+  const { etat, navigation, lecteur } = useStudio();
   const langue = useEtat((e) => e.langue);
   const section = useEtat((e) => e.section);
   const nuit = useEtat((e) => e.nuit);
@@ -84,6 +101,9 @@ export function Entete() {
     setPassionsOuvertes(false);
     etat.getState().definirMenuOuvert(false);
   };
+
+  // Pendant le clic lui-même : Safari refuse un son lancé après coup.
+  const ouvrirParClic = (cle: CleSection) => lecteur.ouvrirParClic(cle);
 
   return (
     <header className="entete">
@@ -127,7 +147,7 @@ export function Entete() {
         <ul>
           {SECTIONS_PRINCIPALES.map((cle) => (
             <li key={cle}>
-              <Lien cle={cle} />
+              <Lien cle={cle} auClic={ouvrirParClic} />
             </li>
           ))}
           <li
@@ -153,23 +173,24 @@ export function Entete() {
             <ul id={idPassions} aria-label={t.menu.passions}>
               {SECTIONS_PASSIONS.map((cle) => (
                 <li key={cle}>
-                  <Lien cle={cle} />
+                  <Lien cle={cle} auClic={ouvrirParClic} />
                 </li>
               ))}
             </ul>
           </li>
           {SECTIONS_FIN.map((cle) => (
             <li key={cle}>
-              <Lien cle={cle} />
+              <Lien cle={cle} auClic={ouvrirParClic} />
             </li>
           ))}
         </ul>
       </nav>
 
       <div className="entete-outils">
+        <BoutonMusique />
         <button
           type="button"
-          className="bouton-jour-nuit"
+          className="bouton-entete bouton-jour-nuit"
           aria-busy={nuitDemandee}
           aria-label={nuit ? t.jourNuit.passerJour : t.jourNuit.passerNuit}
           title={nuit ? t.jourNuit.passerJour : t.jourNuit.passerNuit}

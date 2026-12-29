@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { TEXTES } from '../i18n';
 import { FICHIERS_CV, LIENS } from '../i18n/liens';
 import { LANGUES, type CleSection, type Groupe, type Langue } from '../i18n/types';
+import { LecteurMusique } from './LecteurMusique';
+import { LienExterne } from './LienExterne';
+import { Onglets } from './Onglets';
 
 function Paragraphes({ textes }: { textes: readonly string[] }) {
   return textes.map((t) => <p key={t}>{t}</p>);
@@ -27,14 +30,6 @@ function ListeCourte({ groupe }: { groupe: Groupe }) {
         ))}
       </ul>
     </Bloc>
-  );
-}
-
-function LienExterne({ href }: { href: string }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {href.replace(/^https:\/\/(www\.)?|\/$/g, '')}
-    </a>
   );
 }
 
@@ -125,7 +120,20 @@ export function Contenu({ cle, langue }: { cle: CleSection; langue: Langue }) {
       );
     }
     case 'music':
+      return (
+        <>
+          <Onglets />
+          <LecteurMusique />
+          <Paragraphes textes={sections.music.contenu.paragraphes} />
+        </>
+      );
     case 'guitares':
+      return (
+        <>
+          <Onglets />
+          <Paragraphes textes={sections.guitares.contenu.paragraphes} />
+        </>
+      );
     case 'tennis':
     case 'basket':
     case 'drawing':

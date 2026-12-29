@@ -99,5 +99,25 @@ export interface Textes {
   sansWebgl: { image: string; message: string };
   scene: { description: string };
   bugs: { compteur: (attrapes: number, total: number) => string; tous: string };
+  musique: {
+    /** Nom du groupe de liens « Musique » et « Guitare et basse ». */
+    onglets: string;
+    lecteur: string;
+    lecture: string;
+    pause: string;
+    stop: string;
+    precedent: string;
+    suivant: string;
+    progression: string;
+    /** Position lue par un lecteur d'écran : « 1 min 12 sur 2 min 30 ». */
+    position: (temps: number, duree: number) => string;
+    morceaux: string;
+    credit: (auteur: string, licence: string) => string;
+    page: string;
+    erreur: string;
+    /** Bouton de l'en-tête. */
+    couper: string;
+    relancer: string;
+  };
   sections: { [C in CleSection]: TexteSection<C> };
 }

@@ -2,6 +2,14 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## P05 · Ambiance (2026-12-29)
+
+- **Résumé** : une vapeur légère monte du mug dans la vue Contact, en un seul appel de dessin et à 30 images par seconde au plus ; elle est absente si le visiteur demande moins d'animations. Le panneau Musique a un vrai lecteur : cinq morceaux de TAD (CC0), lancés seulement par un clic, avec un bouton dans l'en-tête ; le disque suit la musique. Deux onglets relient Musique et Guitare. Aucun morceau n'est téléchargé avant l'ouverture ; premier chargement de 4,89 Mo. Comportement sur un vrai iPhone à vérifier. Tests : 132 Vitest, 184 Playwright.
+- **Fichiers créés** : `src/scene/vapeur.ts`, `src/musique/` (catalogue, lecteur, durée), `src/interface/` (`LecteurMusique.tsx`, `Onglets.tsx`, `Icones.tsx`, `Lien.tsx`, `LienExterne.tsx`, `clic-simple.ts`), `src/sons/` (cinq MP3 fournis par Loïc), `tests/unitaires/vapeur.test.ts`, `tests/unitaires/musique.test.ts`, `tests/e2e/vapeur.spec.ts`, `tests/e2e/musique.spec.ts`, `docs/rapports/P05.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/P05.md](rapports/P05.md)
+
 ## P04 · Finitions (2026-12-28)
 
 - **Résumé** : les pages découvertes du carnet n'ont plus de taches, de jour comme de nuit : elles lisent la marge vide de la page dans la carte de lumière, et non plus l'ombre de son dessin. Le titre des panneaux garde le focus mais perd son cadre orange ; les autres éléments gardent le leur au clavier. Ni bake, ni appel de dessin en plus ; premier chargement de 4,87 Mo. Tests : 113 Vitest, 136 Playwright.

@@ -1,4 +1,10 @@
+import { decouper } from '../musique/duree';
 import type { Textes } from './types';
+
+const minutes = (secondes: number) => {
+  const { min, s } = decouper(secondes);
+  return `${min} min ${s}`;
+};
 
 export const fr: Textes = {
   langue: 'fr',
@@ -39,6 +45,23 @@ export const fr: Textes = {
   bugs: {
     compteur: (attrapes, total) => `Bugs corrigés : ${attrapes}/${total}`,
     tous: 'Tous les bugs sont corrigés. Bien vu !',
+  },
+  musique: {
+    onglets: 'Musique et instruments',
+    lecteur: 'Lecteur de musique',
+    lecture: 'Lecture',
+    pause: 'Pause',
+    stop: 'Stop',
+    precedent: 'Morceau précédent',
+    suivant: 'Morceau suivant',
+    progression: 'Position dans le morceau',
+    position: (temps, duree) => `${minutes(temps)} sur ${minutes(duree)}`,
+    morceaux: 'Morceaux',
+    credit: (auteur, licence) => `Musique de ${auteur}, licence ${licence}.`,
+    page: 'Page des morceaux',
+    erreur: 'Le morceau n’a pas pu être chargé. Lecture pour réessayer.',
+    couper: 'Mettre la musique en pause',
+    relancer: 'Relancer la musique',
   },
   sections: {
     about: {

@@ -209,7 +209,16 @@ describe('écriture', () => {
 });
 
 describe('disque', () => {
+  /** Vrai si le disque change d'angle entre deux instants. */
+  const tourne = (t: number) => {
+    animations.avancer(t);
+    const avant = angle(seul('rotation'), 'y');
+    const bouge = animations.avancer(t + 0.1);
+    return bouge && Math.abs(angle(seul('rotation'), 'y') - avant) > 1;
+  };
+
   it('tourne à 200° par seconde dans le sens des aiguilles d’une montre, puis s’arrête en 1 s', () => {
+    animations.definirMusique(true, 0, false);
     animations.ouvrir('music', 0, false);
     const d = seul('rotation');
     animations.avancer(10);
@@ -224,6 +233,43 @@ describe('disque', () => {
     const arret = angle(d, 'y');
     animations.avancer(20);
     expect(angle(d, 'y')).toBeCloseTo(arret, 6);
+  });
+
+  it('reste à l’arrêt tant que la musique ne joue pas, et la suit dans sa vue', () => {
+    animations.ouvrir('music', 0, false);
+    expect(tourne(5)).toBe(false);
+    animations.definirMusique(true, 6, false);
+    expect(tourne(7)).toBe(true);
+    animations.definirMusique(false, 8, false);
+    expect(animations.avancer(8.5)).toBe(true); // il ralentit
+    expect(animations.avancer(8 + DUREES.rotation)).toBe(false);
+  });
+
+  it('hors de sa vue, la musique ne le fait pas tourner', () => {
+    animations.definirMusique(true, 0, false);
+    expect(tourne(1)).toBe(false);
+    animations.ouvrir('guitares', 2, false);
+    expect(tourne(10)).toBe(false);
+    animations.ouvrir('music', 11, false);
+    expect(tourne(12)).toBe(true);
+  });
+
+  it('la même nouvelle deux fois ne le relance pas', () => {
+    animations.definirMusique(true, 0, false);
+    animations.ouvrir('music', 0, false);
+    animations.avancer(5);
+    const { mouvement } = seul('rotation');
+    animations.definirMusique(true, 5, false);
+    expect(seul('rotation').mouvement).toBe(mouvement);
+  });
+
+  it('moins d’animations : immobile, musique ou non', () => {
+    animations.definirMusique(true, 0, true);
+    animations.ouvrir('music', 0, true);
+    expect(tourne(1)).toBe(false);
+    animations.definirMusique(false, 2, true);
+    animations.definirMusique(true, 3, true);
+    expect(tourne(4)).toBe(false);
   });
 });
 
@@ -323,6 +369,7 @@ describe('cordes, raquette et ballon', () => {
 
 describe('interruptions', () => {
   it('fermer, rouvrir ou rejouer repart de la pose en cours, sans saut', () => {
+    animations.definirMusique(true, 0, false); // sans elle, le disque ne bougerait pas
     for (const [cle, type, t] of [
       ['experience', 'tiroir', 0.3],
       ['cv', 'pivot', 0.4],

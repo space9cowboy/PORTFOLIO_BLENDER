@@ -46,7 +46,7 @@ npm run dev -- --host
 
 puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivie de `/fr/`.
 
-**Mode de contrôle** : ajouter `?debug=1` à l'adresse (par exemple `/fr/?debug=1`) affiche les images par seconde, le nombre d'images rendues, les appels de dessin, les triangles et la vue en cours, et expose `window.__studio` pour les tests (caméra, poses des objets animés, bugs, compteur, points cliquables). Sans ce paramètre, rien de tout cela n'existe.
+**Mode de contrôle** : ajouter `?debug=1` à l'adresse (par exemple `/fr/?debug=1`) affiche les images par seconde, le nombre d'images rendues, les appels de dessin, les triangles et la vue en cours, et expose `window.__studio` pour les tests (caméra, poses des objets animés, bugs, vapeur, compteur, points cliquables). Sans ce paramètre, rien de tout cela n'existe.
 
 ## Adresses
 
@@ -61,20 +61,42 @@ puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivi
 - **Partage et moteurs de recherche** : titre, description, langues (`hreflang`) et Open Graph sont écrits dans les trois pages HTML, avec l'adresse `https://loicrabearivony.vercel.app`. L'image de partage est `public/partage.jpg` (1200 × 630).
 - **Image de repli** (sans WebGL) : `src/images/piece-repli.jpg`, 300 Ko au plus, tirée de la même capture que l'image de partage.
 
-## Objets animés et bugs
+## Musique
+
+- **Lecteur** : ouvrir la section Musique par un clic (menu ou meuble à vinyles) lance la musique. Elle continue dans les autres sections ; un bouton de l'en-tête la coupe. Aucun son sans clic, et un fichier n'est téléchargé que lorsque son morceau est lancé.
+- **Ajouter un morceau** : poser le fichier `.mp3` dans `src/sons/`, puis ajouter une entrée dans `src/musique/catalogue.ts` (identifiant, titre, auteur, licence, page, fichier, durée en secondes). Vérifier la licence avant.
+- **Commander la musique** : tout passe par `src/musique/lecteur.ts`, hors de React ; l'interface et la 3D l'utilisent de la même façon.
+
+### Crédits des morceaux
+
+Les cinq morceaux sont de TAD, sous licence [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr), et viennent de [cette page d'OpenGameArt](https://opengameart.org/content/lofi-compilation).
+
+| Titre | Auteur | Licence | Fichier |
+| --- | --- | --- | --- |
+| Countryside | TAD | CC0 | `src/sons/countryside.mp3` |
+| Oceanside | TAD | CC0 | `src/sons/oceanside.mp3` |
+| Rainy Forest | TAD | CC0 | `src/sons/rainy-forest.mp3` |
+| Cat caffe | TAD | CC0 | `src/sons/cat-caffe.mp3` |
+| Morning rain | TAD | CC0 | `src/sons/morning-rain.mp3` |
+
+## Objets animés, vapeur et bugs
 
 - Les objets d'une section bougent quand la caméra est arrivée, et reviennent au repos quand elle repart. Les axes, les sens et les courses viennent des extras de `room.glb` (règles 21, 22, 24 à 28, 30, 33 et 38 d'[assets-3d/CONVENTIONS.md](assets-3d/CONVENTIONS.md)) ; les durées sont en tête de `src/scene/animations.ts`.
+- Le disque de la platine ne tourne que dans la vue Musique, et quand la musique joue.
+- De la vapeur monte du mug dans la section Contact. Elle est calculée par le site (`src/scene/vapeur.ts`, réglages en tête), sans objet dans la pièce.
 - Cinq bugs marchent dans la pièce : un clic les attrape, et un compteur les compte. Leurs réglages sont en tête de `src/scene/bugs.ts`.
-- Une image n'est rendue que si quelque chose bouge ; quand seuls des bugs marchent, 30 par seconde au plus.
-- Si le visiteur a demandé moins d'animations, les objets passent tout de suite à leur pose finale et les bugs restent immobiles.
+- Une image n'est rendue que si quelque chose bouge ; quand seuls des bugs ou la vapeur bougent, 30 par seconde au plus.
+- Si le visiteur a demandé moins d'animations, les objets passent tout de suite à leur pose finale, le disque et les bugs restent immobiles, et il n'y a pas de vapeur.
 
 ## Organisation du dépôt
 
 - `index.html`, `fr/index.html`, `en/index.html` : les trois pages du site ;
 - `src/` : l'application (Vite, React, TypeScript, React Three Fiber, Zustand)
   - `i18n/` : textes et contenus, un fichier par langue (`fr.ts`, `en.ts`) avec le même type ; liens et fichiers des CV (`liens.ts`) ;
-  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic et surfaces à l'écran, objets animés, bugs, cadence des images, éclairage précalculé, mode de contrôle) ;
-  - `interface/` : en-tête, panneau et son contenu, chargement, image de repli, étiquette, compteur de bugs ;
+  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic et surfaces à l'écran, objets animés, vapeur, bugs, cadence des images, éclairage précalculé, mode de contrôle) ;
+  - `musique/` : catalogue des morceaux et lecteur, hors de l'interface ;
+  - `sons/` : les morceaux ;
+  - `interface/` : en-tête, panneau et son contenu, lecteur de musique, onglets, chargement, image de repli, étiquette, compteur de bugs ;
   - `images/` : image de repli sans WebGL ;
 - `public/` : fichiers servis tels quels, les deux CV (`cv/`) et l'image de partage ;
 - `outils/` : assemblage de `room.glb` (`assembler-piece.mjs`), atlas (`atlas.mjs`) et regroupement du décor (`regroupement.mjs`) ;
