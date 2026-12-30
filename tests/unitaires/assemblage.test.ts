@@ -21,7 +21,7 @@ const io = new NodeIO();
 const FICHIER_ATLAS = join(DOSSIER_EXPORT, 'bake', 'atlas.json');
 const atlas = JSON.parse(readFileSync(FICHIER_ATLAS, 'utf8')) as Atlas;
 let piece: DocumentGltf;
-/** Nœuds des fichiers a01 à a13, a15 et a16, par nom. */
+/** Nœuds des fichiers a01 à a13, a15, a16 et a18, par nom. */
 const sources = new Map<string, NoeudGltf>();
 
 /** Vrai si le nœud ou l'un de ses parents est cliquable, animé ou un bug caché (règle 32). */
@@ -74,10 +74,10 @@ describe('assemblage de room.glb', () => {
     const r = piece.getRoot();
     expect(r.listScenes()).toHaveLength(1);
     expect(r.listBuffers()).toHaveLength(1);
-    expect(r.listNodes()).toHaveLength(70);
-    expect(r.listMaterials()).toHaveLength(17);
-    expect(triangles(r.listNodes())).toBe(60345);
-    expect(primitives(r.listNodes())).toHaveLength(93);
+    expect(r.listNodes()).toHaveLength(77);
+    expect(r.listMaterials()).toHaveLength(18);
+    expect(triangles(r.listNodes())).toBe(61403);
+    expect(primitives(r.listNodes())).toHaveLength(99);
     expect(primitives(r.listNodes()).length).toBeLessThan(100);
   });
 
@@ -186,14 +186,24 @@ describe('regroupement du décor fixe', () => {
     }
   });
 
-  it('garde la carte de rendu des affiches', () => {
-    const uv = (noeuds: NoeudGltf[]) =>
-      primitives(noeuds)
+  it('garde la carte de rendu des affiches et des pochettes', () => {
+    const uv = (n: NoeudGltf) =>
+      primitives([n])
         .filter((p) => p.getMaterial()?.getName() === 'mat_affiches')
         .flatMap((p) => [...tableau(p, 'TEXCOORD_0')]);
-    const attendue = uv([...sources.values()].filter((n) => n.getMesh()));
-    expect(attendue).toHaveLength(16);
-    expect(uv(piece.getRoot().listNodes())).toEqual(attendue);
+    const images = [...sources.values()].filter((n) => uv(n).length > 0);
+    const noeuds = piece.getRoot().listNodes();
+    const mobiles = images.filter(interactif);
+    expect(mobiles).toHaveLength(5);
+    for (const source of mobiles) {
+      const n = noeuds.find((x) => x.getName() === source.getName());
+      expect(n && uv(n), source.getName()).toEqual(uv(source));
+    }
+    // Le pin est la seule affiche du décor fixe.
+    const fixes = images.filter((n) => !interactif(n));
+    expect(fixes.map((n) => n.getName())).toEqual(['deco_tableau_pin']);
+    const decor = noeuds.find((n) => n.getName() === 'decor_affiches');
+    expect(decor && uv(decor)).toEqual(fixes.flatMap(uv));
   });
 });
 

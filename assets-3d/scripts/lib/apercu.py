@@ -183,8 +183,12 @@ def importer_contexte(glbs, nom="APERCU_CONTEXTE"):
             base, point, suffixe = mat.name.rpartition(".")
             existant = bpy.data.materials.get(base) if point else None
             if existant is not None and len(suffixe) == 3 and suffixe.isdigit():
+                images = {n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE"}
                 mat.user_remap(existant)
                 bpy.data.materials.remove(mat)
+                for img in images:              # l'image des affiches, dans a10 et a16
+                    if img is not None and img.users == 0:
+                        bpy.data.images.remove(img)
                 repris.append(base)
     print(f"Contexte importé pour l'aperçu : {len(col.all_objects)} objets "
           f"depuis {', '.join(Path(g).name for g in glbs)} ; "

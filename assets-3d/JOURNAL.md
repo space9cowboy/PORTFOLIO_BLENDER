@@ -2,6 +2,16 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A18 · Pochettes et néon (2026-12-29)
+
+- **Résumé** : cinq pochettes, une par morceau du lecteur, dessinées par script. `deco_pochette_countryside` et `deco_pochette_oceanside` remplacent l'affiche de la montagne et son cadre ; rainy-forest, cat-caffe et morning-rain sont trois des 59 pochettes du meuble. La pochette exposée noire laisse la place à un support vide (`pf_pose`). Néon « LOÏC » (`deco_neon`, A18) au mur gauche, éteint le jour, allumé la nuit. Clés de palette `neon` (#FF6A3D) et `affiches` (#C4B5A6) changées. Règles 8, 34, 35, 39 et 40 mises à jour, règles 41 et 42 ajoutées.
+- **Triangles** : `A18_NEON` 966 / 4 000, pris sur A12 (25 000 → 21 000) ; A10 4 891 / 15 000 ; A16 326 / 500.
+- **`.glb`** : a10 429 032 octets (`987fa5bc…`), a16 108 380 (`3a951bcc…`), a18 50 904 (`3bc16066…`), identiques sur deux lancements. Les autres sont inchangés.
+- **Image** : `textures/affiches.png`, 1022 × 978, 71 600 octets, empreinte `7a9a3cfc…`.
+- **room.glb** : 3 199 044 octets, empreinte `b082cafc…` ; 77 nœuds, 61 403 triangles, 18 matériaux, 1 texture, **99 appels de dessin** ; 120 texels par mètre.
+- **Bake** refait, avec deux passes de plus pour les pochettes (retirées, sorties) : deux lancements identiques à l'octet, 20 minutes chacun. `jour.webp` 425 268 octets, `nuit.webp` 341 648 octets, facteur 2 pour les deux.
+- **Écarts** : les aperçus d'A11, A12, A13 et A15 montrent encore l'ancien décor. Détails dans [le rapport](../docs/rapports/A18.md).
+
 ## A17 · Lumière des tiroirs et du tableau blanc (2026-12-22)
 
 - **Résumé** : `a14_eclairage.py` fait une deuxième passe, tiroirs ouverts et écriture retirée, pour éclairer ce que ces objets découvrent. Elle remplace 2,5 % de la carte. Règle 40 ajoutée.

@@ -18,6 +18,8 @@ function eclairci(m: Material): Material {
         .multiplyScalar(c.emissiveIntensity)
         .add(c.color.clone().multiplyScalar(0.28));
       c.emissiveIntensity = 1;
+      // Pochettes : on éclaircit leur image, pas le blanc qui la porte.
+      c.emissiveMap = c.map;
     }
     copies.set(m, c);
   }

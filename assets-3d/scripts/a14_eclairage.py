@@ -1,10 +1,11 @@
 """A14 : éclairage précalculé de la pièce, de jour et de nuit (règle 35).
 
-Importe a01.glb à a13.glb, a15.glb et a16.glb, place leur carte `uv_bake` dans l'atlas commun
+Importe a01.glb à a13.glb, a15.glb, a16.glb et a18.glb, place leur carte `uv_bake` dans l'atlas commun
 (atlas.json, écrit par `npm run piece`), puis précalcule avec Cycles deux cartes de lumière : lumière diffuse
 reçue, directe et indirecte, sans la couleur des matériaux. Écrit dans export/bake/ :
-jour.webp, nuit.webp et eclairage.json. Une deuxième passe, tiroirs ouverts et tableau
-effacé, éclaire ce que les objets animés découvrent (règle 40). Rend apercus/a14_jour.png et a14_nuit.png.
+jour.webp, nuit.webp et eclairage.json. Deux autres passes éclairent ce que les objets animés
+découvrent (règle 40) : tiroirs ouverts, tableau effacé et pochettes retirées ; puis pochettes
+sorties, pour leurs propres faces. Rend apercus/a14_jour.png et a14_nuit.png.
 N'exporte aucun .glb. Commandes de lancement : voir assets-3d/README.md.
 
 Après `--`, pour les essais : `--echantillons N` et `--modes jour,nuit`.
@@ -34,7 +35,7 @@ from materiaux import AFFICHES, charger_image
 from outils import ajouter_objet, collection, collection_propre, doublons, ouvrir_blend
 from palette import PALETTE, couleur, hex_vers_lineaire
 
-SOURCES = [ASSETS / "export" / f"a{n:02d}.glb" for n in (*range(1, 14), 15, 16)]
+SOURCES = [ASSETS / "export" / f"a{n:02d}.glb" for n in (*range(1, 14), 15, 16, 18)]
 BAKE = ASSETS / "export" / "bake"
 TRAVAIL = "A14_PIECE"                           # sous-collection d'APERCU, jamais exportée
 
@@ -69,7 +70,8 @@ MODES = {
         # émet la lumière du monde, pour ne rien assombrir.
         "cache": ((-1.5, 4.5), 3.72, (2.605, 5.6)),
         "emission_bake": {"led": 0.1, "fenetre": 0.3, "ecran_allume": 0.2},
-        "emission_site": {"led": 0.1, "fenetre": 0.3, "ecran_allume": 0.2, "papier": 0.0},
+        "emission_site": {"led": 0.1, "fenetre": 0.3, "ecran_allume": 0.2, "papier": 0.0,
+                          "neon": 0.0},
     },
     "nuit": {
         "monde": ("#22304F", 1.4),
@@ -93,6 +95,11 @@ MODES = {
                                    "watts": 9.0, "rayon": 0.05},
             "lum_lampion_droit": {"position": (3.24, 3.35, 2.28), "couleur": "#FFC878",
                                   "watts": 9.0, "rayon": 0.05},
+            # Halo du néon (A18) : une ampoule devant chaque lettre, du côté de la pièce. Le tube
+            # seul, à 2 cm du mur, n'y laisserait qu'un trait brûlé.
+            **{f"lum_neon_{k}": {"position": (0.15, y, 2.41), "couleur": "neon",
+                                 "watts": 0.34, "rayon": 0.03}
+               for k, y in enumerate((0.84, 1.00, 1.16, 1.32), 1)},
         },
         "surfaces": {
             # Lueur du ciel de lune, douce, derrière la vitre : éclaire toute la pièce.
@@ -108,11 +115,12 @@ MODES = {
                                    "vers": (-1.0, 0.0, 0.0), "couleur": "ecran_allume",
                                    "watts": 0.42},
         },
-        "emission_bake": {"led": 2.5, "ecran_allume": 0.9},
-        "emission_site": {"led": 0.9, "fenetre": 0.0, "ecran_allume": 0.9, "papier": 0.85},
-        # Les rayons d'ombre traversent la LED et les lampions : la lumière des ampoules en
-        # sort, sans ombre en V des coiffes sur le mur.
-        "transparents": ("led", *(f"{cle}@lampion" for cle in ("papier", "noyer", "ecran"))),
+        "emission_bake": {"led": 2.5, "ecran_allume": 0.9, "neon": 1.0},
+        "emission_site": {"led": 0.9, "fenetre": 0.0, "ecran_allume": 0.9, "papier": 0.85,
+                          "neon": 1.5},
+        # Les rayons d'ombre traversent la LED, les lampions et le néon : la lumière des ampoules
+        # en sort, sans ombre en V des coiffes sur le mur.
+        "transparents": ("led", "neon", *(f"{cle}@lampion" for cle in ("papier", "noyer", "ecran"))),
         # Part de la lumière de l'ampoule qui traverse le chapeau de la lampe champignon.
         "abat_jour": 0.015,
         # Le verre renvoie peu de lumière diffuse : la vitre reste sombre.
@@ -129,10 +137,16 @@ COUVERTURE = 0.03                               # épaisseur (m) d'une pièce po
 DEHORS = 3.55                                   # y (m) : au-delà, une face vers +y est dehors
 JOINT = 0.002                                   # jeu (m) entre deux faces plaquées
 
-# --- Passe découverte (règle 40) --------------------------------------------------------
+# --- Passes découvertes (règle 40) -------------------------------------------------------
 RAYONS = 128                                    # directions essayées depuis chaque texel
 SORTIES = 2                                     # rayons libres qui suffisent à le dire visible
 PORTEE = 1.0                                    # longueur (m) d'un rayon libre : plus qu'un tiroir
+# Ce que touchent les pochettes du mur, qui n'ont pas de parent (celles du meuble : leur parent).
+APPUIS_DU_MUR = ("mur_droit", "deco_tasseau_countryside", "deco_tasseau_oceanside")
+SORTIE_DU_MUR = 0.25                            # (m) avance d'une pochette du mur, pochettes sorties
+# Autour d'une pochette, la lumière « retirées » jusqu'à PRES (m), puis un fondu jusqu'à LOIN :
+# ni bord net, ni ombre peinte quand la pochette s'en va.
+PRES, LOIN = 0.03, 0.12
 
 
 def lineaire(c):
@@ -350,17 +364,27 @@ def preparer_piece(atlas):
 
 
 def preparer_decouverte(maillages):
-    """Copie de la pièce pour la deuxième passe (règle 40) : tiroirs ouverts de leur course,
-    sans les écritures qui s'effacent.
+    """Copie de la pièce pour les passes découvertes (règle 40) : tiroirs ouverts de leur
+    course, sans les écritures qui s'effacent, et pochettes sorties de leur place.
 
-    Renvoie ce que cette passe éclaire (tiroirs, leur meuble, les tableaux, joints), le reste
-    de la pièce, et les noms des meubles et des tiroirs, puis ceux des tableaux."""
+    Renvoie un dictionnaire : `cibles`, ce que la passe « retirées » éclaire (tiroirs, leur
+    meuble, tableaux, appuis des pochettes), joint ; `pochettes`, jointes, éclairées par la
+    passe « sorties » ; `reste`, le reste de la pièce ; les noms `a_tiroirs`, `tableaux`,
+    `appuis` et `mobiles` ; et `boites`, la place de chaque pochette au repos."""
     tiroirs = [o for o in maillages if o.get("pf_anim") == "tiroir"]
     ecritures = [o for o in maillages if o.get("pf_anim") == "ecriture"]
     a_tiroirs = {o.name for o in tiroirs} | {o.parent.name for o in tiroirs}
     tableaux = {o.parent.name for o in ecritures}
+    pochettes = [o for o in maillages if o.get("pf_anim") == "pochette"]
+    appuis = {o.parent.name for o in pochettes if o.parent} | set(APPUIS_DU_MUR)
+    if appuis - {o.name for o in maillages}:
+        raise RuntimeError("ERREUR : un appui de APPUIS_DU_MUR n'est pas dans la pièce")
+    boites = []
+    for obj in pochettes:
+        points = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+        boites.append((points.min(axis=0), points.max(axis=0)))
     col = collection_propre("A14_DECOUVERTE", collection("APERCU"))
-    cibles, reste = [], []
+    cibles, sorties, reste = [], [], []
     for obj in maillages:
         if obj in ecritures or all(cle_de(m.material) == "fenetre" for m in obj.material_slots):
             continue
@@ -370,15 +394,23 @@ def preparer_decouverte(maillages):
         copie.matrix_world = obj.matrix_world.copy()
         if obj in tiroirs:
             copie.matrix_world @= Matrix.Translation((obj["pf_course"], 0.0, 0.0))
+        elif obj in pochettes:                       # règle 42 : axes d'une pochette
+            sortie = (-obj["pf_course"], 0.0, 0.0) if "pf_course" in obj else \
+                (0.0, -SORTIE_DU_MUR, 0.0)
+            copie.matrix_world @= Matrix.Translation(sortie)
         copie.name = copie.data.name = f"a14_ouvert_{obj.name}"
         copie.hide_render = True
         col.objects.link(copie)
-        (cibles if obj.name in a_tiroirs | tableaux else reste).append(copie)
+        (sorties if obj in pochettes else
+         cibles if obj.name in a_tiroirs | tableaux | appuis else reste).append(copie)
     bpy.context.view_layer.update()
     # Joints : calculés l'un après l'autre, la marge de l'un couvrirait les cases de l'autre.
-    cibles = [joindre(cibles, "a14_ouvert")]
-    print(f"Passe découverte : {', '.join(sorted(a_tiroirs | tableaux))}")
-    return cibles, reste, a_tiroirs, tableaux
+    print(f"Passe « retirées » : {', '.join(sorted(a_tiroirs | tableaux | appuis))}")
+    print(f"Passe « sorties » : {', '.join(sorted(o.name for o in pochettes))}")
+    return {"cibles": [joindre(cibles, "a14_ouvert")],
+            "pochettes": [joindre(sorties, "a14_sorties")], "reste": reste,
+            "a_tiroirs": a_tiroirs, "tableaux": tableaux, "appuis": appuis,
+            "mobiles": {o.name for o in pochettes}, "boites": boites}
 
 
 # --- Lumières ---------------------------------------------------------------------------
@@ -793,6 +825,77 @@ def texels_decouverts(piece, atlas, a_tiroirs, tableaux):
     return cache
 
 
+def lire_triangles(objet):
+    """Triangles d'un objet : points de la carte (0 à 1) et sommets dans la pièce."""
+    me, m = objet.data, np.array(objet.matrix_world)
+    me.calc_loop_triangles()
+    uv = np.empty(len(me.loops) * 2, dtype=np.float32)
+    me.uv_layers["a14_1"].uv.foreach_get("vector", uv)
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+    boucles = np.array([t.loops for t in me.loop_triangles])
+    sommets = np.array([t.vertices for t in me.loop_triangles])
+    return uv.reshape(-1, 2).astype(np.float64)[boucles], co[sommets]
+
+
+def poids_pochettes(piece, atlas, decouverte):
+    """Part de la lumière « retirées » de chaque texel des appuis (0 à 1, selon la distance
+    aux pochettes au repos), et masque des texels des pochettes qui prennent la lumière
+    « sorties » : tous, sauf ceux tournés vers l'avant (y négatif), qu'on voit au repos."""
+    n = atlas["taille"]
+    numero = np.full((n, n), -1, dtype=np.int32)
+    vises = []
+    for nom, noeud in atlas["noeuds"].items():
+        for *_, x, y, w, h in noeud["ilots"]:
+            if nom in decouverte["appuis"] | decouverte["mobiles"]:
+                numero[max(0, n - y - h - 2):n - y + 2, max(0, x - 2):x + w + 2] = len(vises)
+                vises.append(nom)
+    poids = np.zeros((n, n))
+    sorties = np.zeros((n, n), dtype=bool)
+    connu = np.zeros((n, n), dtype=bool)
+    for T, P in zip(*lire_triangles(piece)):
+        T = T * n
+        cx, cy = np.clip(T.mean(axis=0).astype(int), 0, n - 1)
+        if numero[cy, cx] < 0:
+            continue
+        x0, y0 = np.maximum(np.floor(T.min(axis=0)), 0).astype(int)
+        x1, y1 = np.minimum(np.ceil(T.max(axis=0)), n).astype(int)
+        gy, gx = np.mgrid[y0:y1, x0:x1]
+        (ax, ay), (bx, by), (dx, dy) = T
+        d = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax)
+        if abs(d) < 1e-12:
+            continue
+        kb = ((gx + 0.5 - ax) * (dy - ay) - (gy + 0.5 - ay) * (dx - ax)) / d
+        kc = ((bx - ax) * (gy + 0.5 - ay) - (by - ay) * (gx + 0.5 - ax)) / d
+        dedans = (kb >= -1e-9) & (kc >= -1e-9) & (kb + kc <= 1 + 1e-9)
+        lignes, colonnes = gy[dedans], gx[dedans]
+        connu[lignes, colonnes] = True
+        if vises[numero[cy, cx]] in decouverte["mobiles"]:
+            normale = np.cross(P[1] - P[0], P[2] - P[0])
+            sorties[lignes, colonnes] = normale[1] > -0.5 * np.linalg.norm(normale)
+            continue
+        points = P[0] + kb[dedans][:, None] * (P[1] - P[0]) + kc[dedans][:, None] * (P[2] - P[0])
+        ecart = np.full(len(points), np.inf)
+        for mini, maxi in decouverte["boites"]:
+            dehors = np.maximum(np.maximum(mini - points, points - maxi), 0.0)
+            ecart = np.minimum(ecart, np.linalg.norm(dehors, axis=1))
+        t = np.clip((LOIN - ecart) / (LOIN - PRES), 0.0, 1.0)
+        poids[lignes, colonnes] = t * t * (3 - 2 * t)
+    for _ in range(MARGE):                          # le bord d'un îlot suit son texel voisin
+        avant = connu.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            voisin = np.roll(avant, (dy, dx), (0, 1)) & ~connu
+            voisin &= (np.roll(numero, (dy, dx), (0, 1)) == numero) & (numero >= 0)
+            for source in (poids, sorties):
+                source[voisin] = np.roll(source, (dy, dx), (0, 1))[voisin]
+            connu |= voisin
+    print(f"Pochettes : {int((poids > 0).sum())} texels de leurs appuis prennent la lumière "
+          f"« retirées », dont {int((poids >= 1).sum())} en entier ; {int(sorties.sum())} texels "
+          "des pochettes prennent la lumière « sorties »")
+    return poids, sorties
+
+
 def lire_bilineaire(carte, u, v):
     """Lecture bilinéaire de la carte aux points (u, v), en pixels."""
     n = carte.shape[0]
@@ -936,20 +1039,28 @@ def precalculer(cibles, image_cible):
 
 
 def cuire_decouverte(objets, decouverte, cible):
-    """Deuxième passe : tiroirs ouverts, tableaux effacés. Renvoie la carte débruitée, ses
-    texels vides et la durée. La pièce au repos est rendue visible à la fin."""
-    cibles, reste, fins = decouverte
+    """Passes découvertes (règle 40), pièce au repos cachée. « Retirées » : tiroirs ouverts,
+    tableaux effacés, sans les pochettes. « Sorties » : les pochettes seules sont calculées,
+    hors de leur place. Renvoie la carte débruitée, ses texels vides et la durée."""
+    piece = decouverte["cibles"] + decouverte["reste"]
+    pochettes = decouverte["pochettes"]
     objets[0].hide_render = True
-    for obj in cibles + reste:
+    for obj in piece:
         obj.hide_render = False
-    carte, duree = precalculer(cibles, cible)
-    for obj in cibles + reste:
+    carte, duree = precalculer(decouverte["cibles"], cible)
+    for obj in pochettes:
+        obj.hide_render = False
+    dehors, duree_sorties = precalculer(pochettes, cible)
+    for obj in piece + pochettes:
         obj.hide_render = True
     objets[0].hide_render = False
-    lignes, colonnes, u, v = fins
-    carte[lignes, colonnes] = lire_bilineaire(carte, u, v)
+    for lue, (lignes, colonnes, u, v) in ((carte, decouverte["fins"]),
+                                          (dehors, decouverte["fins_pochettes"])):
+        lue[lignes, colonnes] = lire_bilineaire(lue, u, v)
+    zone = decouverte["zone_pochettes"]
+    carte[zone] = dehors[zone]
     vide = carte.max(axis=2) <= 0.0
-    return debruiter(carte), vide, duree
+    return debruiter(carte), vide, duree + duree_sorties
 
 
 def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, decouverte, masque,
@@ -959,7 +1070,8 @@ def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, decouvert
     n = atlas["taille"]
     eclairer(mode)
     cible = image("a14_bake", n)
-    poser(objets + decouverte[0] + decouverte[1], lambda cle: materiau_bake(
+    copies = decouverte["cibles"] + decouverte["pochettes"] + decouverte["reste"]
+    poser(objets + copies, lambda cle: materiau_bake(
         cle, r["emission_bake"].get(cle.partition("@")[0], 0.0), cible,
         transparent=cle in r.get("transparents", ()),
         translucide=r.get("abat_jour", 0.0) if cle == "accent@abat_jour" else 0.0))
@@ -975,14 +1087,21 @@ def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, decouvert
     carte = debruiter(carte)
     duree_debruitage = time.time() - debut
     ouverte, vide_ouvert, duree_ouverte = cuire_decouverte(objets, decouverte, cible)
+    masque = masque | decouverte["sorties"]
     carte[masque], vide[masque] = ouverte[masque], vide_ouvert[masque]
+    # Autour des pochettes : fondu entre la lumière au repos et celle sans elles.
+    p = np.where(vide_ouvert, 0.0, decouverte["poids"])
+    p = np.where(vide & (p > 0), 1.0, p)[:, :, None]
+    carte = (carte * (1 - p) + ouverte * p).astype(np.float32)
+    vide &= p[:, :, 0] <= 0
     facteur, ecretes = facteur_echelle(carte, couvert)
     valeurs = carte.max(axis=2)[couvert]
     carte = combler(carte, vide)
     chemin = BAKE / f"{mode}.webp"
     enregistrer_webp(carte, facteur, chemin)
     print(f"Carte {mode} : bake {duree:.0f} s ({echantillons} échantillons), débruitage "
-          f"{duree_debruitage:.0f} s, passe découverte {duree_ouverte:.0f} s, facteur {facteur:g}, {ecretes:.3%} de texels écrêtés, "
+          f"{duree_debruitage:.0f} s, passes découvertes {duree_ouverte:.0f} s, facteur {facteur:g}, "
+          f"{ecretes:.3%} de texels écrêtés, "
           f"lumière médiane {np.median(valeurs):.3f}, 99 % sous {np.quantile(valeurs, 0.99):.3f}, "
           f"{chemin.stat().st_size} octets")
     return {"facteur": facteur, "texels_ecretes": round(ecretes, 6)}
@@ -1040,13 +1159,18 @@ def main():
     texte_atlas = (BAKE / "atlas.json").read_bytes()
     atlas = json.loads(texte_atlas)
 
-    objets, fixes, (cibles, reste, a_tiroirs, tableaux) = preparer_piece(atlas)
+    objets, fixes, decouverte = preparer_piece(atlas)
     fins, couvert = preparer_texels(objets, atlas)
     vitre = texels_de(VITRE, atlas)
     caches = texels_caches(objets, atlas, fixes)
     couverts = preparer_couverts(objets, atlas, fixes)
-    masque = texels_decouverts(objets[0], atlas, a_tiroirs, tableaux)
-    decouverte = (cibles, reste, preparer_texels(cibles, atlas)[0])
+    masque = texels_decouverts(objets[0], atlas, decouverte["a_tiroirs"],
+                               decouverte["tableaux"])
+    decouverte["poids"], decouverte["sorties"] = poids_pochettes(objets[0], atlas, decouverte)
+    decouverte["fins"] = preparer_texels(decouverte["cibles"], atlas)[0]
+    decouverte["fins_pochettes"] = preparer_texels(decouverte["pochettes"], atlas)[0]
+    decouverte["zone_pochettes"] = np.logical_or.reduce(
+        [texels_de(nom, atlas) for nom in sorted(decouverte["mobiles"])])
     chemin = BAKE / "eclairage.json"
     ancien = json.loads(chemin.read_text()) if chemin.exists() else {}
     cartes = ancien.get("cartes", {})

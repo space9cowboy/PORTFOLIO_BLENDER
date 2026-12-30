@@ -1,15 +1,15 @@
 {
-  "atlas_sha256": "4c9114514a98fa80a2e1e0b743b2c751902f78f93d397e27a6c36c2bcf28f2ab",
+  "atlas_sha256": "acc245ae94edd0ed312cd61f1c16217168dfcaf5ed238423c04d54c2b1fb5570",
   "cartes": {
     "jour": {
       "fichier": "jour.webp",
       "facteur": 2.0,
-      "texels_ecretes": 0.001005
+      "texels_ecretes": 0.000992
     },
     "nuit": {
       "fichier": "nuit.webp",
       "facteur": 2.0,
-      "texels_ecretes": 0.00333
+      "texels_ecretes": 0.003353
     }
   },
   "bake": {
@@ -71,7 +71,8 @@
         "led": 0.1,
         "fenetre": 0.3,
         "ecran_allume": 0.2,
-        "papier": 0.0
+        "papier": 0.0,
+        "neon": 0.0
       }
     },
     "nuit": {
@@ -143,6 +144,46 @@
           "couleur": "#FFC878",
           "watts": 9.0,
           "rayon": 0.05
+        },
+        "lum_neon_1": {
+          "position": [
+            0.15,
+            0.84,
+            2.41
+          ],
+          "couleur": "neon",
+          "watts": 0.34,
+          "rayon": 0.03
+        },
+        "lum_neon_2": {
+          "position": [
+            0.15,
+            1.0,
+            2.41
+          ],
+          "couleur": "neon",
+          "watts": 0.34,
+          "rayon": 0.03
+        },
+        "lum_neon_3": {
+          "position": [
+            0.15,
+            1.16,
+            2.41
+          ],
+          "couleur": "neon",
+          "watts": 0.34,
+          "rayon": 0.03
+        },
+        "lum_neon_4": {
+          "position": [
+            0.15,
+            1.32,
+            2.41
+          ],
+          "couleur": "neon",
+          "watts": 0.34,
+          "rayon": 0.03
         }
       },
       "surfaces": {
@@ -203,16 +244,19 @@
       },
       "emission_bake": {
         "led": 2.5,
-        "ecran_allume": 0.9
+        "ecran_allume": 0.9,
+        "neon": 1.0
       },
       "emission_site": {
         "led": 0.9,
         "fenetre": 0.0,
         "ecran_allume": 0.9,
-        "papier": 0.85
+        "papier": 0.85,
+        "neon": 1.5
       },
       "transparents": [
         "led",
+        "neon",
         "papier@lampion",
         "noyer@lampion",
         "ecran@lampion"

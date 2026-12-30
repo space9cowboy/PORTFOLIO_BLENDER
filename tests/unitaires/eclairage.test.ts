@@ -87,6 +87,20 @@ describe('éclairage précalculé', () => {
     expect(materiaux().map(cleDePalette)).toContain('papier');
   });
 
+  it('éteint le néon le jour et l’allume la nuit, dans le décor fixe', () => {
+    expect(ECLAIRAGE.jour.emission.neon).toBe(0);
+    expect(ECLAIRAGE.nuit.emission.neon).toBeGreaterThan(0.5);
+    const neons: Object3D[] = [];
+    scene.traverse((o) => {
+      if (
+        (o as Mesh).isMesh &&
+        cleDePalette((o as Mesh).material as MeshLambertMaterial) === 'neon'
+      )
+        neons.push(o);
+    });
+    expect(neons.map((o) => o.name)).toEqual(['decor_neon']);
+  });
+
   it('allume plus la LED et l’écran la nuit, et éteint la fenêtre', () => {
     const { jour, nuit } = ECLAIRAGE;
     expect(nuit.emission.led).toBeGreaterThan(jour.emission.led ?? 0);

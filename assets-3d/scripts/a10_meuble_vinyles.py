@@ -4,11 +4,14 @@ la place au porte-guitare : il sort en partie de sous la fenêtre.
 
 Meuble `mob_meuble_vinyles` en noyer à 4 niches (pochettes de vinyles dans les niches 1, 2
 et 4, livres dans la niche 3), avec, posés dessus, une enceinte, une platine (pieds,
-caisson, plateau, axe, bras, bouton) et une pochette exposée contre le mur, réunis en un
-seul maillage : un clic sur n'importe lequel ouvre la section. Le disque posé sur la
+caisson, plateau, axe, bras, bouton) et un support vide en noyer (A18), réunis en un
+seul maillage : un clic sur n'importe lequel ouvre la section. Trois des 59 pochettes sont des
+objets enfants, une par morceau, que le site pourra sortir (`pf_anim = "pochette"`, règle 42) ;
+`mob_meuble_vinyles_pose` (`pf_pose = "platine"`) dit où en poser une sur le support. Le disque posé sur la
 platine, `mob_meuble_vinyles_disque`, est un objet enfant que le site fait tourner
 (`pf_anim = "rotation"`, règle 27) ; il est exporté à l'arrêt. Le bras ne bouge pas.
-Aucun mot ni lettre, aucune marque : les pochettes sont des aplats de couleur.
+Aucun mot ni lettre, aucune marque : les autres pochettes sont des aplats de couleur. Les
+scènes sont dessinées par lib/affiches.py, qui refait ici textures/affiches.png (règle 39).
 Points de caméra `cam_music` et `cible_music` (règle 20).
 L'aperçu montre aussi A01 à A09, importés dans APERCU_CONTEXTE, jamais exportée.
 Commandes de lancement : voir assets-3d/README.md.
@@ -26,17 +29,20 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from affiches import dessiner_affiches
 from apercu import apercu, importer_contexte
 from export import exporter_glb
+from materiaux import AFFICHES
 from outils import (COUCHE_ROT, DEBOUT_ROT, ajouter_objet, assembler, collection,
                     collection_propre, couvrir, cylindre, dans, doublons, extras, livre,
                     lisser, nouveau, ordonner, ouvrir_blend, pave, piece, primitives, r6,
                     tour, triangles_objet, uv_bake, verifier_budget)
+from pochettes import BAS_DE_TRANCHE, COTE as POCHETTE, pochette
 
 ETAPE = "A10"
 BUDGET = 15000
 VISEE = 9000                                    # triangles visés (prompt)
-PRIMITIVES_MAX = 7                              # meuble 5, disque 2
+PRIMITIVES_MAX = 10                             # meuble 5, disque 2, pochettes 3
 PRIMITIVES_AVANT = 80                           # A01 à A09
 APPELS_MAX = 100                                # pièce entière (règle 18)
 CLES_MEUBLE = ["noyer", "blanc_meuble", "accent", "plante", "ecran"]
@@ -68,7 +74,6 @@ BISEAU, SEGMENTS = 0.005, 2                     # meuble (règle 19)
 CREUX = ((NICHES_X[0][0], NICHES_X[-1][1]), (PLINTHE_Y[1], EXT_Y[1]), (EXT_Z[0], TABLETTE[0]))
 
 # --- Pochettes de vinyles (niches 1, 2 et 4) ---------------------------------------------
-POCHETTE = 0.315                                # côté des plaques carrées
 POCHETTE_BISEAU = 0.001                         # trop fines pour la règle 19 (exception)
 EPAISSEURS = (0.012, 0.009, 0.014, 0.010, 0.016, 0.008, 0.011)
 COULEURS = ("accent", "blanc_meuble", "plante", "ecran", "blanc_meuble", "accent", "ecran",
@@ -83,6 +88,10 @@ AVANCEE = 0.030                                 # pochette tirée, comme si on a
 # (niche, x de départ, x limite, premier rang, rangs avancés, nombre attendu)
 RANGEES = ((1, 1.430, 1.790, 0, (9,), 27), (2, 1.824, 2.065, 5, (), 18),
            (4, 2.612, 2.800, 11, (15,), 14))
+# Pochettes qui sont des objets : (niche, rang de la plaque) → morceau du catalogue. Celle de la niche 1
+# est la pochette avancée ; les deux autres finissent leur rangée et montrent leur scène.
+MORCEAUX = {(1, 9): "rainy-forest", (2, 22): "cat-caffe", (4, 24): "morning-rain"}
+COURSE = 0.33                                   # sortie entière, vers l'avant (m)
 
 # --- Livres (niche 3), fonction `livre` de la librairie -----------------------------------
 COUV, RETRAIT_HAUT, RETRAIT_FOND = 0.006, 0.005, 0.0     # comme A08 et A09
@@ -134,14 +143,16 @@ TETE_BISEAU = 0.001
 TETE_JEU = 0.0015                               # sous la tête, au-dessus du disque
 BOUTON = (2.085, 3.270, 0.012, 0.008, 24)       # x, y, rayon, hauteur, côtés
 
-# --- Pochette exposée, debout contre le mur --------------------------------------------------
-EXPO_X, EXPO_DOS_Y, EXPO_Z = (2.175, 2.490), 3.540, 0.4655  # arête du bas du dos
-EXPO_EP, EXPO_INCLINAISON = 0.005, 7.0          # penchée vers l'arrière (degrés)
-EXPO_BISEAU = 0.001                             # comme les pochettes rangées
-DESSIN_DEVANT = 0.0005
-EXPO_DISQUE = (0.080, 0.190, 32)                # rayon, centre depuis le bas, côtés
-EXPO_BANDES = ((0.075, 0.23), (0.055, 0.19), (0.035, 0.15))     # (bas, longueur)
-EXPO_BANDE_H = 0.008
+# --- Support vide, près de la platine (A18) ----------------------------------------------------
+SUPPORT_X = (2.2125, 2.4525)                    # 0,24 m, centré sous la pochette à venir
+SOCLE_Y, SOCLE_H = (3.480, 3.560), 0.014        # socle posé sur le meuble
+REBORD_Y, REBORD_H = 3.488, 0.026               # rebord avant, de SOCLE_Y[0] à REBORD_Y
+DOSSIER = (0.030, 0.012, 0.215)                 # largeur, épaisseur, longueur d'un montant
+DOSSIERS_X = (2.2525, 2.3825)                   # bords gauches des deux montants
+TRAVERSE_Z = (0.165, 0.190)                     # le long des montants, qu'elle relie
+SUPPORT_BISEAU = 0.003
+INCLINAISON = 7.0                               # penchée vers l'arrière (degrés)
+APPUI_Y = 3.508                                 # bas du dos de la pochette, sur le socle
 
 # --- Disque (objet enfant) -------------------------------------------------------------------
 DISQUE_ORIGINE = Vector((*AXE_DISQUE, 0.538))   # sur l'axe, au niveau du dessous
@@ -211,8 +222,9 @@ def structure(o):
 # --- Pochettes ---------------------------------------------------------------------------------
 
 def pochettes(o):
-    """Plaques debout dans les niches 1, 2 et 4, tranche vers y négatif ; dessous retiré."""
-    pieces, compte, lignes = [], {}, []
+    """Plaques debout dans les niches 1, 2 et 4, tranche vers y négatif ; dessous retiré.
+    Renvoie aussi la place (x0, x1, y de la tranche) de celles qui sont des objets."""
+    pieces, compte, lignes, places = [], {}, [], {}
     pose = lambda p: p.z < SOL_NICHE  # noqa: E731
     for niche, x, limite, k, avancees, attendu in RANGEES:
         n = 0
@@ -226,9 +238,12 @@ def pochettes(o):
             y0 = r6(TRANCHE_Y + RETRAITS[k % len(RETRAITS)] - avance)
             boite = ((x, r6(x + ep)), (y0, r6(y0 + POCHETTE)),
                      (SOL_NICHE, r6(SOL_NICHE + POCHETTE)))
-            pieces.append(biseautee(pave(boite, o, index_mat=INDEX[cle],
-                                         biseau=POCHETTE_BISEAU, segments=1, cachees=pose),
-                                    INDEX[cle]))
+            if (niche, k) in MORCEAUX:           # un objet à part, voir pochettes_mobiles
+                places[niche, k] = (x, r6(x + ep), y0)
+            else:
+                pieces.append(biseautee(pave(boite, o, index_mat=INDEX[cle],
+                                             biseau=POCHETTE_BISEAU, segments=1, cachees=pose),
+                                        INDEX[cle]))
             rangs.append((k, x, r6(x + ep), y0, cle))
             n += 1
             x = r6(x + ep + JEU_POCHETTES)
@@ -240,9 +255,11 @@ def pochettes(o):
                       f"x {rangs[0][1]:.4f} à {rangs[-1][2]:.4f} (limite {limite}) ; avancées "
                       + (", ".join(f"rang {r[0]} (tranche y = {r[3]})" for r in rangs
                                    if r[0] in avancees) or "aucune"))
-    print(f"Pochettes : {compte} ; {sum(compte.values())} en tout")
+    print(f"Pochettes : {compte} ; {sum(compte.values())} en tout, dont {len(places)} mobiles")
     print("\n".join(lignes))
-    return pieces, compte
+    if set(places) != set(MORCEAUX):
+        raise RuntimeError("ERREUR : une pochette de MORCEAUX n'a pas de place")
+    return pieces, compte, places
 
 
 # --- Livres (niche 3) --------------------------------------------------------------------------
@@ -374,53 +391,68 @@ def platine(o):
     return pieces, bas
 
 
-# --- Pochette exposée --------------------------------------------------------------------------
+# --- Support -----------------------------------------------------------------------------------
 
-def plat_devant(bm, points, idx):
-    """Polygone plat (u, v) dans le plan y = -(EXPO_EP + DESSIN_DEVANT) du repère de la
-    pochette (u vers x, v vers le haut), tourné vers y négatif."""
-    y = -(EXPO_EP + DESSIN_DEVANT)
-    vs = [bm.verts.new((r6(u), y, r6(v))) for u, v in points]
-    f = bm.faces.new(vs)
-    f.material_index = idx
-    f.normal_update()
-    if f.normal.y > 0:
-        f.normal_flip()
+def repere_dos():
+    """Repère du bas du dos de la pochette posée : x au milieu, y vers l'arrière, penché."""
+    x = (SUPPORT_X[0] + SUPPORT_X[1]) / 2
+    return Matrix.Translation(Vector((x, APPUI_Y, r6(DESSUS[1] + SOCLE_H)))) @ \
+        Matrix.Rotation(radians(-INCLINAISON), 4, "X")
 
 
-def pochette_exposee(o):
-    """Plaque carrée penchée de 7° vers l'arrière, dessin plat devant : disque en `accent`
-    et trois bandes en `blanc_meuble`, centrés."""
-    c = POCHETTE
-    plaque = pave(((0.0, c), (-EXPO_EP, 0.0), (0.0, c)), Vector((0, 0, 0)), index_mat=ECRAN,
-                  biseau=EXPO_BISEAU, segments=1)
-    couvrir(plaque, ECRAN)
-    dessin = nouveau()
-    r, hc, n = EXPO_DISQUE
-    plat_devant(dessin, [(c / 2 + r * cos(2 * pi * k / n), hc + r * sin(2 * pi * k / n))
-                         for k in range(n)], ACCENT)
-    for bas, long_ in EXPO_BANDES:
-        u0, u1 = c / 2 - long_ / 2, c / 2 + long_ / 2
-        plat_devant(dessin, [(u0, bas), (u1, bas), (u1, bas + EXPO_BANDE_H),
-                             (u0, bas + EXPO_BANDE_H)], BLANC)
-    m = Matrix.Translation(Vector((EXPO_X[0], EXPO_DOS_Y, EXPO_Z)) - o) @ \
-        Matrix.Rotation(radians(-EXPO_INCLINAISON), 4, "X")
-    for bm in (plaque, dessin):
-        bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
-    haut = Vector((EXPO_X[0], EXPO_DOS_Y, EXPO_Z)) + Vector((0, sin(radians(EXPO_INCLINAISON)),
-                                                             cos(radians(EXPO_INCLINAISON)))) * c
-    print(f"Pochette exposée : x {EXPO_X}, haut du dos en y = {haut.y:.4f} (à "
-          f"{EXT_Y[1] - haut.y:.4f} m du mur), z = {haut.z:.4f}")
-    return [ordonner(plaque), dessin]
+def support(o):
+    """Socle à rebord et dossier penché (deux montants et une traverse), en `noyer`."""
+    bas, haut = DESSUS[1], r6(DESSUS[1] + SOCLE_H)
+    grille = (SUPPORT_X, (SOCLE_Y[0], REBORD_Y, SOCLE_Y[1]), (bas, haut, r6(bas + REBORD_H)))
+    pieces = [ordonner(piece(grille, {(0, 0, 0), (0, 1, 0), (0, 0, 1)}, o, NOYER,
+                             biseau=SUPPORT_BISEAU, segments=1, cachees=lambda p: p.z < bas))]
+    m = repere_dos()
+    xm = m.translation.x
+    l, ep, h = DOSSIER
+    barres = [((r6(x - xm), r6(x - xm + l)), (0.0, ep), (-0.004, h)) for x in DOSSIERS_X]
+    barres.append(((barres[0][0][1], barres[1][0][0]), (0.002, r6(ep - 0.002)), TRAVERSE_Z))
+    for boite in barres:
+        barre = pave(boite, Vector((0, 0, 0)), index_mat=NOYER, biseau=SUPPORT_BISEAU
+                     if boite[2] != TRAVERSE_Z else 0.0, segments=1)
+        bmesh.ops.transform(barre, matrix=Matrix.Translation(-o) @ m, verts=barre.verts)
+        pieces.append(ordonner(barre))
+    return pieces
+
+
+def pose_platine(parent, col):
+    """Objet vide à la place de la future pochette posée : centre de son dos (règle 42)."""
+    vide = ajouter_objet("mob_meuble_vinyles_pose", None, (0, 0, 0), col)
+    vide.empty_display_size = 0.1
+    vide.parent = parent
+    vide.location = repere_dos() @ Vector((0, 0, POCHETTE / 2)) - parent.location
+    vide.rotation_euler = (radians(-INCLINAISON), 0, 0)
+    extras(vide, pf_pose="platine")
+    return vide
+
+
+def pochettes_mobiles(parent, places, col):
+    """Les trois pochettes de MORCEAUX, enfants du meuble : tranche vers l'avant, scène vers
+    la droite. Elles sortent vers x local négatif, de `pf_course`."""
+    objets = []
+    for (niche, rang), morceau in MORCEAUX.items():
+        x0, x1, y0 = places[niche, rang]
+        obj = pochette(f"mob_meuble_vinyles_pochette_{morceau.replace('-', '_')}", morceau,
+                       r6(x1 - x0), BAS_DE_TRANCHE, col, pf_course=COURSE)
+        obj.parent = parent
+        obj.location = Vector((r6((x0 + x1) / 2), y0, SOL_NICHE)) - parent.location
+        obj.rotation_euler = (0, 0, pi / 2)
+        objets.append(obj)
+        print(f"  {obj.name} : niche {niche}, rang {rang}, x {x0:.4f} à {x1:.4f}, tranche y = {y0}")
+    return objets
 
 
 # --- Meuble et disque ----------------------------------------------------------------------------
 
 def meuble(col):
-    """`mob_meuble_vinyles` : structure, pochettes, livres, enceinte, platine et pochette
-    exposée en un seul maillage."""
+    """`mob_meuble_vinyles` : structure, pochettes, livres, enceinte, platine et support
+    en un seul maillage."""
     o = ORIGINE
-    pochettes_, compte = pochettes(o)
+    pochettes_, compte, places = pochettes(o)
     platine_, bas_tete = platine(o)
     parties = {
         "structure": [structure(o)],
@@ -428,7 +460,7 @@ def meuble(col):
         "livres": livres(o),
         "enceinte": enceinte(o),
         "platine": platine_,
-        "pochette exposée": pochette_exposee(o),
+        "support": support(o),
     }
     tris = {nom: sum(triangles_bm(b) for b in p) for nom, p in parties.items()}
     print(f"mob_meuble_vinyles : x {EXT_X}, y {EXT_Y}, z {EXT_Z} ; montants {MONTANT} m, "
@@ -437,7 +469,7 @@ def meuble(col):
     obj = assembler("mob_meuble_vinyles", [b for p in parties.values() for b in p], o,
                     CLES_MEUBLE, col)
     extras(obj, pf_section="music")
-    return obj, tris, compte, bas_tete
+    return obj, tris, compte, bas_tete, places
 
 
 def etiquette(bm, z, o):
@@ -566,15 +598,18 @@ def main():
     col = collection_propre("A10_MEUBLE_VINYLES", mobilier)
     col_cam = collection_propre("A10_MEUBLE_VINYLES_CAMERAS", cameras)
 
-    meuble_, tris, compte, bas_tete = meuble(col)
+    dessiner_affiches(AFFICHES)
+    meuble_, tris, compte, bas_tete, places = meuble(col)
     disque_ = disque(meuble_, col)
-    meuble_.location.x = decale(meuble_.location.x)     # le disque, enfant, suit
+    mobiles = pochettes_mobiles(meuble_, places, col)
+    pose_platine(meuble_, col)
+    meuble_.location.x = decale(meuble_.location.x)     # ses enfants suivent
     print(f"Décalage d'A11 : meuble et disque déplacés de {DECALAGE_X} m en x ; meuble de "
           f"x = {decale(EXT_X[0])} à {decale(EXT_X[1])}")
     points_camera(col_cam)
 
-    maillages = sorted(col.all_objects, key=lambda o: o.name)
-    for obj in maillages + sorted(col_cam.all_objects, key=lambda o: o.name):
+    maillages = sorted((o for o in col.all_objects if o.type == "MESH"), key=lambda o: o.name)
+    for obj in sorted(col.all_objects, key=lambda o: o.name) + sorted(col_cam.all_objects, key=lambda o: o.name):
         extras(obj, pf_asset=ETAPE)
     for obj in maillages:
         uv_bake(obj)
@@ -585,6 +620,7 @@ def main():
     n = verifier_budget(col, BUDGET, nom=ETAPE)
     print(f"Triangles visés : moins de {VISEE} : {'oui' if n < VISEE else 'NON'}")
     tris["disque"] = triangles_objet(disque_)
+    tris["pochettes mobiles"] = sum(triangles_objet(obj) for obj in mobiles)
     print("Triangles par partie : " + " ; ".join(f"{k} {v}" for k, v in tris.items()))
     total_prim = 0
     for obj in maillages:

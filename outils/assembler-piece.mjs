@@ -1,4 +1,4 @@
-// Assemble la pièce entière : a01.glb à a13.glb, a15.glb et a16.glb → room.glb et bake/atlas.json
+// Assemble la pièce entière : a01.glb à a13.glb, a15.glb, a16.glb et a18.glb → room.glb et bake/atlas.json
 // (règles 32, 34 et 35 des assets).
 // Une seule scène, un seul tampon, un matériau par nom `mat_<clé>`.
 // Les objets cliquables ou animés et les points de caméra gardent leurs nœuds, leur
@@ -16,8 +16,8 @@ import { estGarde, regrouperDecor } from './regroupement.mjs';
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dossier = join(racine, 'assets-3d', 'export');
 
-/** Fichiers sources, dans l'ordre d'assemblage (a00 est la scène d'essai, a14 le bake : exclus). */
-export const SOURCES = [...Array.from({ length: 13 }, (_, i) => i + 1), 15, 16].map(
+/** Fichiers sources, dans l'ordre d'assemblage (a00 est la scène d'essai, a14 et a17 le bake : exclus). */
+export const SOURCES = [...Array.from({ length: 13 }, (_, i) => i + 1), 15, 16, 18].map(
   (n) => `a${String(n).padStart(2, '0')}.glb`,
 );
 

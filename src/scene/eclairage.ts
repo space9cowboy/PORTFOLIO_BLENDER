@@ -30,12 +30,12 @@ export const ECLAIRAGE: Record<
   jour: {
     fond: '#B7BDB2',
     reflets: 0.45,
-    emission: { led: 0.1, fenetre: 0.3, ecran_allume: 0.2, papier: 0 },
+    emission: { led: 0.1, fenetre: 0.3, ecran_allume: 0.2, papier: 0, neon: 0 },
   },
   nuit: {
     fond: '#141A28',
     reflets: 0.04,
-    emission: { led: 0.9, fenetre: 0, ecran_allume: 0.9, papier: 0.85 },
+    emission: { led: 0.9, fenetre: 0, ecran_allume: 0.9, papier: 0.85, neon: 1.5 },
   },
 };
 

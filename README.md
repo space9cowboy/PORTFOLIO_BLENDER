@@ -36,7 +36,7 @@ npx playwright install chromium
 | `npm run format:check` | Prettier, sans rien modifier (`npm run format` corrige) |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run e2e` | Tests de bout en bout (Playwright, Chromium), en 1440 × 900 et en 390 × 844 tactile ; construit et sert le site lui-même |
-| `npm run piece` | Assemble `assets-3d/export/room.glb` et l'atlas de la carte de lumière à partir de `a01.glb` à `a13.glb`, de `a15.glb` et de `a16.glb` ; à faire suivre du bake ([assets-3d/README.md](assets-3d/README.md)) |
+| `npm run piece` | Assemble `assets-3d/export/room.glb` et l'atlas de la carte de lumière à partir de `a01.glb` à `a13.glb`, de `a15.glb`, de `a16.glb` et de `a18.glb` ; à faire suivre du bake ([assets-3d/README.md](assets-3d/README.md)) |
 
 Pour ouvrir le site depuis un téléphone sur le même réseau Wi-Fi :
 
@@ -64,7 +64,7 @@ puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivi
 ## Musique
 
 - **Lecteur** : ouvrir la section Musique par un clic (menu ou meuble à vinyles) lance la musique. Elle continue dans les autres sections ; un bouton de l'en-tête la coupe. Aucun son sans clic, et un fichier n'est téléchargé que lorsque son morceau est lancé.
-- **Ajouter un morceau** : poser le fichier `.mp3` dans `src/sons/`, puis ajouter une entrée dans `src/musique/catalogue.ts` (identifiant, titre, auteur, licence, page, fichier, durée en secondes). Vérifier la licence avant.
+- **Ajouter un morceau** : poser le fichier `.mp3` dans `src/sons/`, puis ajouter une entrée dans `src/musique/catalogue.ts` (identifiant, titre, auteur, licence, page, fichier, durée en secondes). Chaque morceau a aussi sa pochette dans la pièce (règle 42 d'[assets-3d/CONVENTIONS.md](assets-3d/CONVENTIONS.md)) : un test échoue si elle manque. Vérifier la licence avant.
 - **Commander la musique** : tout passe par `src/musique/lecteur.ts`, hors de React ; l'interface et la 3D l'utilisent de la même façon.
 
 ### Crédits des morceaux
@@ -103,7 +103,7 @@ Les cinq morceaux sont de TAD, sous licence [CC0](https://creativecommons.org/pu
 - `tests/unitaires/` (Vitest) et `tests/e2e/` (Playwright) ;
 - `.github/workflows/ci.yml` : intégration continue ;
 - `docs/` : conventions, journal, écarts au modèle et rapports d'étape ;
-- `assets-3d/` : scripts Blender, exports `.glb`, affiches des tableaux (dessinées par script), cartes de lumière et aperçus PNG.
+- `assets-3d/` : scripts Blender, exports `.glb`, affiche et pochettes (dessinées par script), cartes de lumière et aperçus PNG.
 
 ## Conventions
 

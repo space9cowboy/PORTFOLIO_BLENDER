@@ -2,6 +2,14 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A18 · Pochettes et néon (2026-12-29)
+
+- **Résumé** : chaque morceau du lecteur a sa pochette dans la pièce : deux au mur, à la place de l'affiche de la montagne, et trois dans le meuble à vinyles. Un support vide attend près de la platine. Un néon « LOÏC » s'allume la nuit au-dessus de la bibliothèque. Les pochettes ne bougent pas encore (P06). Cartes de lumière, image de repli et image de partage refaites. 99 appels de dessin en vue d'ensemble, pour 100 interdits ; premier chargement de 4,94 Mo. Tests : 138 Vitest, 184 Playwright.
+- **Fichiers créés** : `assets-3d/scripts/a18_neon.py`, `assets-3d/scripts/lib/pochettes.py`, `assets-3d/export/a18.glb`, `assets-3d/apercus/a18.png`, `tests/unitaires/pochettes.test.ts`, `docs/rapports/A18.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A18.md](rapports/A18.md)
+
 ## P05 · Ambiance (2026-12-29)
 
 - **Résumé** : une vapeur légère monte du mug dans la vue Contact, en un seul appel de dessin et à 30 images par seconde au plus ; elle est absente si le visiteur demande moins d'animations. Le panneau Musique a un vrai lecteur : cinq morceaux de TAD (CC0), lancés seulement par un clic, avec un bouton dans l'en-tête ; le disque suit la musique. Deux onglets relient Musique et Guitare. Aucun morceau n'est téléchargé avant l'ouverture ; premier chargement de 4,89 Mo. Comportement sur un vrai iPhone à vérifier. Tests : 132 Vitest, 184 Playwright.
