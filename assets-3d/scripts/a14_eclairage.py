@@ -1,11 +1,13 @@
 """A14 : éclairage précalculé de la pièce, de jour et de nuit (règle 35).
 
-Importe a01.glb à a13.glb, a15.glb, a16.glb et a18.glb, place leur carte `uv_bake` dans l'atlas commun
-(atlas.json, écrit par `npm run piece`), puis précalcule avec Cycles deux cartes de lumière : lumière diffuse
-reçue, directe et indirecte, sans la couleur des matériaux. Écrit dans export/bake/ :
-jour.webp, nuit.webp et eclairage.json. Deux autres passes éclairent ce que les objets animés
-découvrent (règle 40) : tiroirs ouverts, tableau effacé et pochettes retirées ; puis pochettes
-sorties, pour leurs propres faces. Rend apercus/a14_jour.png et a14_nuit.png.
+Importe a01.glb à a13.glb, a15.glb, a16.glb et a18.glb, place leur carte `uv_bake` dans
+l'atlas commun (atlas.json, écrit par `npm run piece`), puis précalcule avec Cycles deux cartes
+de lumière : lumière diffuse reçue, directe et indirecte, sans la couleur des matériaux. Écrit
+dans export/bake/ : jour.webp, nuit.webp et eclairage.json. Deux autres passes éclairent ce que
+les objets animés découvrent (règle 40) : tiroirs ouverts, tableau effacé et pochettes retirées ;
+puis pochettes sorties, pour leurs propres faces. Les aiguilles de l'horloge, qui tournent, ont
+aussi leur passe : elles ne laissent aucune ombre sur le cadran (règle 43). Rend
+apercus/a14_jour.png et a14_nuit.png.
 N'exporte aucun .glb. Commandes de lancement : voir assets-3d/README.md.
 
 Après `--`, pour les essais : `--echantillons N` et `--modes jour,nuit`.
@@ -53,6 +55,7 @@ PLAFOND_INDIRECT = 4.0
 # `emission_bake` : force d'émission des matériaux pendant le calcul.
 # `emission_site` : force affichée par le site et par les aperçus (couleur x force, ajoutée
 # à couleur x carte). La même valeur est dans src/scene/eclairage.ts ; un test les compare.
+NICHES = (0.859, 1.253, 1.647, 2.041)           # x (m) du milieu des niches du meuble (A10, A18b)
 MODES = {
     "jour": {
         "monde": ("fond", 1.55),
@@ -69,9 +72,9 @@ MODES = {
         # Écran invisible au-dessus du mur droit : le soleil n'entre que par la fenêtre. Il
         # émet la lumière du monde, pour ne rien assombrir.
         "cache": ((-1.5, 4.5), 3.72, (2.605, 5.6)),
-        "emission_bake": {"led": 0.1, "fenetre": 0.3, "ecran_allume": 0.2},
-        "emission_site": {"led": 0.1, "fenetre": 0.3, "ecran_allume": 0.2, "papier": 0.0,
-                          "neon": 0.0},
+        "emission_bake": {"led": 0.1, "lisere": 0.1, "fenetre": 0.3, "ecran_allume": 0.2},
+        "emission_site": {"led": 0.1, "lisere": 0.1, "fenetre": 0.3, "ecran_allume": 0.2,
+                          "papier": 0.0, "neon": 0.0},
     },
     "nuit": {
         "monde": ("#22304F", 1.4),
@@ -95,11 +98,16 @@ MODES = {
                                    "watts": 9.0, "rayon": 0.05},
             "lum_lampion_droit": {"position": (3.24, 3.35, 2.28), "couleur": "#FFC878",
                                   "watts": 9.0, "rayon": 0.05},
-            # Halo du néon (A18) : une ampoule devant chaque lettre, du côté de la pièce. Le tube
-            # seul, à 2 cm du mur, n'y laisserait qu'un trait brûlé.
-            **{f"lum_neon_{k}": {"position": (0.15, y, 2.41), "couleur": "neon",
-                                 "watts": 0.34, "rayon": 0.03}
-               for k, y in enumerate((0.84, 1.00, 1.16, 1.32), 1)},
+            # Halo de l'enseigne (A18b) : des ampoules au-dessus et au-dessous du caisson, un peu
+            # écartées du mur. Collées à lui, elles n'y laisseraient qu'un point brûlé.
+            **{f"lum_enseigne_{k}": {"position": (x, 3.47, z), "couleur": "neon",
+                                     "watts": watts, "rayon": 0.05}
+               for k, (x, z, watts) in enumerate(((0.98, 0.93, 0.60), (1.30, 0.93, 0.60),
+                                                  (0.98, 0.585, 0.12), (1.30, 0.585, 0.12)), 1)},
+            # Guirlande (A18b) : une ampoule par feston, entre le mur et les livres.
+            **{f"lum_guirlande_{k}": {"position": (0.11, 1.73 + 0.228 * (k - 0.5), 1.66),
+                                      "couleur": "led", "watts": 0.32, "rayon": 0.04}
+               for k in range(1, 6)},
         },
         "surfaces": {
             # Lueur du ciel de lune, douce, derrière la vitre : éclaire toute la pièce.
@@ -114,11 +122,18 @@ MODES = {
             "lum_ecran_fenetres": {"position": (0.40, 2.1, 1.075), "taille": (0.70, 0.25),
                                    "vers": (-1.0, 0.0, 0.0), "couleur": "ecran_allume",
                                    "watts": 0.42},
+            # Face de l'enseigne : rougit la platine et le dessus du meuble.
+            "lum_enseigne_face": {"position": (1.14, 3.47, 0.745), "taille": (0.46, 0.22),
+                                  "vers": (0.0, -1.0, -0.6), "couleur": "neon", "watts": 0.8},
+            # Sous chaque liseré du meuble : la niche, puis un reflet sur le parquet.
+            **{f"lum_niche_{k}": {"position": (x, 3.215, 0.412), "taille": (0.34, 0.01),
+                                  "vers": (0.0, 0.7, -1.0), "couleur": "neon", "watts": 0.55}
+               for k, x in enumerate(NICHES, 1)},
         },
-        "emission_bake": {"led": 2.5, "ecran_allume": 0.9, "neon": 1.0},
-        "emission_site": {"led": 0.9, "fenetre": 0.0, "ecran_allume": 0.9, "papier": 0.85,
-                          "neon": 1.5},
-        # Les rayons d'ombre traversent la LED, les lampions et le néon : la lumière des ampoules
+        "emission_bake": {"led": 2.5, "lisere": 0.0, "ecran_allume": 0.9, "neon": 1.0},
+        "emission_site": {"led": 0.9, "lisere": 0.0, "fenetre": 0.0, "ecran_allume": 0.9,
+                          "papier": 0.85, "neon": 1.0},
+        # Les rayons d'ombre traversent la LED, les lampions et les néons : la lumière des ampoules
         # en sort, sans ombre en V des coiffes sur le mur.
         "transparents": ("led", "neon", *(f"{cle}@lampion" for cle in ("papier", "noyer", "ecran"))),
         # Part de la lumière de l'ampoule qui traverse le chapeau de la lampe champignon.
@@ -323,8 +338,8 @@ def joindre(groupe, nom):
 
 
 def preparer_piece(atlas):
-    """Importe la pièce, la met en atlas et la joint en deux maillages : tout, et la vitre
-    (qui ne projette pas d'ombre, comme dans A02)."""
+    """Importe la pièce, la met en atlas et la joint en trois maillages : tout, la vitre
+    (qui ne projette pas d'ombre, comme dans A02) et les aiguilles de l'horloge."""
     col = importer_contexte(SOURCES, TRAVAIL)
     maillages = sorted((o for o in col.all_objects if o.type == "MESH"), key=lambda o: o.name)
     if {o.name for o in maillages} != set(atlas["noeuds"]):
@@ -349,17 +364,22 @@ def preparer_piece(atlas):
             emplacement.material = bpy.data.materials.get(nom) or bpy.data.materials.new(nom)
 
     decouverte = preparer_decouverte(maillages)
+    decouverte["aiguilles"] = sorted(o.name for o in maillages if o.get("pf_anim") == "aiguille")
+    aiguilles = [o for o in maillages if o.get("pf_anim") == "aiguille"]
     vitres = [o for o in maillages
               if all(cle_de(s.material) == "fenetre" for s in o.material_slots)]
     finaux = []
-    for nom, groupe in (("a14_piece", [o for o in maillages if o not in vitres]),
-                        ("a14_vitre", vitres)):
+    for nom, groupe in (("a14_piece", [o for o in maillages
+                                       if o not in vitres and o not in aiguilles]),
+                        ("a14_vitre", vitres), ("a14_aiguilles", aiguilles)):
         joint = joindre(groupe, nom)
         carte = joint.data.uv_layers["a14_1"]
         joint.data.uv_layers.active = carte
         carte.active_render = True
         finaux.append(joint)
     finaux[1].visible_shadow = False
+    # Les aiguilles tournent : elles ne portent d'ombre sur rien, pas même l'une sur l'autre.
+    finaux[2].visible_shadow = finaux[2].visible_diffuse = False
     return finaux, fixes, decouverte
 
 
@@ -386,7 +406,8 @@ def preparer_decouverte(maillages):
     col = collection_propre("A14_DECOUVERTE", collection("APERCU"))
     cibles, sorties, reste = [], [], []
     for obj in maillages:
-        if obj in ecritures or all(cle_de(m.material) == "fenetre" for m in obj.material_slots):
+        if (obj in ecritures or obj.get("pf_anim") == "aiguille"
+                or all(cle_de(m.material) == "fenetre" for m in obj.material_slots)):
             continue
         copie = obj.copy()
         copie.data = obj.data.copy()
@@ -1076,7 +1097,16 @@ def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, decouvert
         transparent=cle in r.get("transparents", ()),
         translucide=r.get("abat_jour", 0.0) if cle == "accent@abat_jour" else 0.0))
     regler_cycles(echantillons)
-    carte, duree = precalculer(objets, cible)
+    # Les aiguilles à part (règle 43) : la pièce est calculée sans elles, puis elles seules.
+    aiguilles = objets[2]
+    aiguilles.hide_render = True
+    carte, duree = precalculer(objets[:2], cible)
+    aiguilles.hide_render = False
+    seules, duree_aiguilles = precalculer([aiguilles], cible)
+    aiguilles.hide_render = True
+    zone = np.logical_or.reduce([texels_de(nom, atlas) for nom in decouverte["aiguilles"]])
+    carte[zone] = seules[zone]
+    duree += duree_aiguilles
     carte[caches] = 0.0
     # Les texels cachés d'abord : un coin de lame trop fin peut reprendre celui d'un flanc.
     for lignes, colonnes, u, v in (couverts, fins):
@@ -1087,6 +1117,7 @@ def cuire(mode, objets, atlas, fins, couverts, couvert, vitre, caches, decouvert
     carte = debruiter(carte)
     duree_debruitage = time.time() - debut
     ouverte, vide_ouvert, duree_ouverte = cuire_decouverte(objets, decouverte, cible)
+    aiguilles.hide_render = False
     masque = masque | decouverte["sorties"]
     carte[masque], vide[masque] = ouverte[masque], vide_ouvert[masque]
     # Autour des pochettes : fondu entre la lumière au repos et celle sans elles.

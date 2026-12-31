@@ -2,6 +2,16 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A18b · Ambiance de nuit (2026-12-30)
+
+- **Résumé** : le néon « LOÏC » est retiré. `a18_neon.py` devient `a18_ambiance.py` : enseigne « ON AIR » (`deco_enseigne`), liserés des niches (`deco_lisere_vinyles`), guirlande (`deco_guirlande`), Rubik's Cube (`deco_cube`), horloge murale (`deco_horloge_murale`) et ses trois aiguilles animées. La bande du haut des murs passe en `lisere`, éteinte la nuit. Clés de palette `lisere` (#FFB45C) et `jaune` (#F2B705) ajoutées, `neon` devient rouge (#FF2A38). Règles 2, 8, 18, 32, 34, 35, 37 et 39 mises à jour, règle 41 réécrite, règle 43 ajoutée.
+- **Triangles** : A18 2 179 / 10 000 (budget pris sur A03, 20 000 → 14 000).
+- **`.glb`** : a01 341 656 octets (`9a34b600…`), a10 429 300 (`1f28f03b…`), a16 108 648 (`ffe6150d…`), a18 180 044 (`04657d52…`), identiques sur deux lancements. Les autres sont inchangés.
+- **Image** : `textures/affiches.png`, 1022 × 978, 71 866 octets, empreinte `b7c360f4…`.
+- **room.glb** : 3 241 432 octets, empreinte `e3ed4a63…` ; 82 nœuds, 62 616 triangles, 20 matériaux, 1 texture, **104 appels de dessin** (105 au plus) ; 120 texels par mètre.
+- **Bake** refait, avec une passe à part pour les aiguilles : deux lancements identiques à l'octet, 21 et 28 minutes. `jour.webp` 431 298 octets, `nuit.webp` 379 800 octets, facteur 2 pour les deux.
+- **Écarts** : cases du cube sur ses trois faces visibles seulement. Détails dans [le rapport](../docs/rapports/A18b.md).
+
 ## A18 · Pochettes et néon (2026-12-29)
 
 - **Résumé** : cinq pochettes, une par morceau du lecteur, dessinées par script. `deco_pochette_countryside` et `deco_pochette_oceanside` remplacent l'affiche de la montagne et son cadre ; rainy-forest, cat-caffe et morning-rain sont trois des 59 pochettes du meuble. La pochette exposée noire laisse la place à un support vide (`pf_pose`). Néon « LOÏC » (`deco_neon`, A18) au mur gauche, éteint le jour, allumé la nuit. Clés de palette `neon` (#FF6A3D) et `affiches` (#C4B5A6) changées. Règles 8, 34, 35, 39 et 40 mises à jour, règles 41 et 42 ajoutées.

@@ -46,7 +46,7 @@ npm run dev -- --host
 
 puis ouvrir sur le téléphone l'adresse « Network » affichée par Vite, suivie de `/fr/`.
 
-**Mode de contrôle** : ajouter `?debug=1` à l'adresse (par exemple `/fr/?debug=1`) affiche les images par seconde, le nombre d'images rendues, les appels de dessin, les triangles et la vue en cours, et expose `window.__studio` pour les tests (caméra, poses des objets animés, bugs, vapeur, compteur, points cliquables). Sans ce paramètre, rien de tout cela n'existe.
+**Mode de contrôle** : ajouter `?debug=1` à l'adresse (par exemple `/fr/?debug=1`) affiche les images par seconde, le nombre d'images rendues, les appels de dessin, les triangles et la vue en cours, et expose `window.__studio` pour les tests (caméra, poses des objets animés, bugs, vapeur, aiguilles de l'horloge, compteur, points cliquables). Sans ce paramètre, rien de tout cela n'existe.
 
 ## Adresses
 
@@ -79,21 +79,22 @@ Les cinq morceaux sont de TAD, sous licence [CC0](https://creativecommons.org/pu
 | Cat caffe | TAD | CC0 | `src/sons/cat-caffe.mp3` |
 | Morning rain | TAD | CC0 | `src/sons/morning-rain.mp3` |
 
-## Objets animés, vapeur et bugs
+## Objets animés, vapeur, bugs et horloge
 
 - Les objets d'une section bougent quand la caméra est arrivée, et reviennent au repos quand elle repart. Les axes, les sens et les courses viennent des extras de `room.glb` (règles 21, 22, 24 à 28, 30, 33 et 38 d'[assets-3d/CONVENTIONS.md](assets-3d/CONVENTIONS.md)) ; les durées sont en tête de `src/scene/animations.ts`.
 - Le disque de la platine ne tourne que dans la vue Musique, et quand la musique joue.
 - De la vapeur monte du mug dans la section Contact. Elle est calculée par le site (`src/scene/vapeur.ts`, réglages en tête), sans objet dans la pièce.
 - Cinq bugs marchent dans la pièce : un clic les attrape, et un compteur les compte. Leurs réglages sont en tête de `src/scene/bugs.ts`.
-- Une image n'est rendue que si quelque chose bouge ; quand seuls des bugs ou la vapeur bougent, 30 par seconde au plus.
-- Si le visiteur a demandé moins d'animations, les objets passent tout de suite à leur pose finale, le disque et les bugs restent immobiles, et il n'y a pas de vapeur.
+- L'horloge du mur donne l'heure locale du visiteur (`src/scene/horloge.ts`, règle 43). Elle n'est pas cliquable.
+- Une image n'est rendue que si quelque chose bouge ; quand seuls des bugs ou la vapeur bougent, 30 par seconde au plus ; quand seule l'horloge avance, une par seconde ; aucune quand l'onglet est caché.
+- Si le visiteur a demandé moins d'animations, les objets passent tout de suite à leur pose finale, le disque et les bugs restent immobiles, et il n'y a pas de vapeur. L'horloge, elle, donne toujours l'heure.
 
 ## Organisation du dépôt
 
 - `index.html`, `fr/index.html`, `en/index.html` : les trois pages du site ;
 - `src/` : l'application (Vite, React, TypeScript, React Three Fiber, Zustand)
   - `i18n/` : textes et contenus, un fichier par langue (`fr.ts`, `en.ts`) avec le même type ; liens et fichiers des CV (`liens.ts`) ;
-  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic et surfaces à l'écran, objets animés, vapeur, bugs, cadence des images, éclairage précalculé, mode de contrôle) ;
+  - `scene/` : la 3D (lecture des extras, vues et caméra, recul, clic et surfaces à l'écran, objets animés, vapeur, bugs, horloge, cadence des images, éclairage précalculé, mode de contrôle) ;
   - `musique/` : catalogue des morceaux et lecteur, hors de l'interface ;
   - `sons/` : les morceaux ;
   - `interface/` : en-tête, panneau et son contenu, lecteur de musique, onglets, chargement, image de repli, étiquette, compteur de bugs ;

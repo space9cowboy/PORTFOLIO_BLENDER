@@ -54,8 +54,13 @@ describe('lecture des extras', () => {
     // Les deux pochettes du mur ne sont dans aucun objet cliquable (règle 42 des assets).
     const auMur = animes.filter((a) => a.userData.pf_anim === 'pochette' && !remonterSection(a));
     expect(auMur).toHaveLength(2);
+    // Les trois aiguilles de l'horloge non plus : elles tournent sans clic (règle 43).
+    const aiguilles = animes.filter((a) => a.userData.pf_anim === 'aiguille');
+    expect(aiguilles).toHaveLength(3);
+    for (const a of aiguilles) expect(remonterSection(a)).toBeNull();
     for (const a of animes) {
-      if (!auMur.includes(a)) expect(remonterSection(a)?.userData.pf_section).toBeTruthy();
+      if (!auMur.includes(a) && !aiguilles.includes(a))
+        expect(remonterSection(a)?.userData.pf_section).toBeTruthy();
     }
   });
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
-  attendrePauseSansImage,
+  attendrePause,
   attendreSection,
   cliquerMenu,
   expect,
@@ -45,13 +45,13 @@ test('la vapeur monte du mug une fois la caméra arrivée, et coûte un appel de
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await pleine(page);
   expect(await appels(page)).toBe(avec);
-  expect(avec).toBeLessThan(100);
+  expect(avec).toBeLessThanOrEqual(105);
 
   await page.getByRole('button', { name: 'Retour à la pièce' }).click();
   await attendreSection(page, null);
   await page.waitForFunction(() => window.__studio?.vapeur() === 0);
   expect(await appels(page)).toBe(ensemble);
-  await attendrePauseSansImage(page);
+  await attendrePause(page);
 });
 
 test('la vapeur seule : 30 images par seconde au plus', async ({ page }) => {
@@ -75,7 +75,7 @@ test('moins d’animations : pas de vapeur, aucune image en plus', async ({ page
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await ouvrir(page, '/fr/#contact');
   expect(await vapeur(page)).toBe(0);
-  await attendrePauseSansImage(page);
+  await attendrePause(page);
   expect(await vapeur(page)).toBe(0);
 });
 

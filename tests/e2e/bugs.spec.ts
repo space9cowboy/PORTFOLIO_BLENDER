@@ -101,7 +101,7 @@ test('le survol d’un bug montre une main, sans étiquette', async ({ page }) =
   await expect(page.locator('.etiquette')).toHaveText('Formation');
 });
 
-test('aucune image pendant une pause des bugs, 30 par seconde au plus quand ils marchent', async ({
+test('une image par seconde pendant une pause des bugs, 30 au plus quand ils marchent', async ({
   page,
 }) => {
   await ouvrir(page, '/fr/');
@@ -136,7 +136,8 @@ test('aucune image pendant une pause des bugs, 30 par seconde au plus quand ils 
   };
   const pause = plusLongue(false);
   expect(pause.duree).toBeGreaterThan(3000);
-  expect(pause.images).toBe(0);
+  // Celles de l'horloge : une par seconde pleine.
+  expect(pause.images).toBeLessThanOrEqual(Math.floor(pause.duree / 1000) + 1);
   const marche = plusLongue(true);
   expect(marche.duree).toBeGreaterThan(3000);
   expect(marche.images).toBeGreaterThan(5);

@@ -70,15 +70,15 @@ beforeAll(async () => {
 });
 
 describe('assemblage de room.glb', () => {
-  it('a les nombres attendus, et moins de 100 appels de dessin', () => {
+  it('a les nombres attendus, et 105 appels de dessin au plus', () => {
     const r = piece.getRoot();
     expect(r.listScenes()).toHaveLength(1);
     expect(r.listBuffers()).toHaveLength(1);
-    expect(r.listNodes()).toHaveLength(77);
-    expect(r.listMaterials()).toHaveLength(18);
-    expect(triangles(r.listNodes())).toBe(61403);
-    expect(primitives(r.listNodes())).toHaveLength(99);
-    expect(primitives(r.listNodes()).length).toBeLessThan(100);
+    expect(r.listNodes()).toHaveLength(82);
+    expect(r.listMaterials()).toHaveLength(20);
+    expect(triangles(r.listNodes())).toBe(62616);
+    expect(primitives(r.listNodes())).toHaveLength(104);
+    expect(primitives(r.listNodes()).length).toBeLessThanOrEqual(105);
   });
 
   it('a un matériau par nom mat_<clé>, et une image pour les seules affiches', () => {
@@ -199,9 +199,9 @@ describe('regroupement du décor fixe', () => {
       const n = noeuds.find((x) => x.getName() === source.getName());
       expect(n && uv(n), source.getName()).toEqual(uv(source));
     }
-    // Le pin est la seule affiche du décor fixe.
+    // Dans le décor fixe : l'affiche du pin, et les cases du Rubik's Cube.
     const fixes = images.filter((n) => !interactif(n));
-    expect(fixes.map((n) => n.getName())).toEqual(['deco_tableau_pin']);
+    expect(fixes.map((n) => n.getName())).toEqual(['deco_tableau_pin', 'deco_cube']);
     const decor = noeuds.find((n) => n.getName() === 'decor_affiches');
     expect(decor && uv(decor)).toEqual(fixes.flatMap(uv));
   });

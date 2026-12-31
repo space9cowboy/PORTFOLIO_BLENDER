@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
   attendreMusique,
-  attendrePauseSansImage,
+  attendrePause,
   attendreSection,
   cliquerMenu,
   expect,
@@ -154,7 +154,7 @@ test('le disque tourne quand la musique joue dans sa vue, et s’arrête en paus
   await lecteur.getByRole('button', { name: 'Pause' }).click();
   const [arrete] = await posesAuRepos(page, 'music');
   expect(arrete?.rotation).not.toEqual(repos?.rotation);
-  await attendrePauseSansImage(page);
+  await attendrePause(page);
   expect((await posesAuRepos(page, 'music'))[0]?.rotation).toEqual(arrete?.rotation);
 
   // La musique reprend, puis continue hors de la vue : le disque, lui, s'arrête.
@@ -164,7 +164,7 @@ test('le disque tourne quand la musique joue dans sa vue, et s’arrête en paus
   await attendreSection(page, null);
   await posesAuRepos(page, 'music');
   expect(await page.locator('audio').evaluate((a: HTMLAudioElement) => a.paused)).toBe(false);
-  await attendrePauseSansImage(page);
+  await attendrePause(page);
 });
 
 for (const cle of PASSAGERES) {

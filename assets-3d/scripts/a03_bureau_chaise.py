@@ -29,7 +29,7 @@ from outils import (ajouter_objet, aretes_vives, biseauter, cellules, collection
                     verifier_budget)
 
 ETAPE = "A03"
-BUDGET = 20000
+BUDGET = 14000
 # Index des matériaux dans chaque maillage : 0 = clé principale, 1 = chrome.
 CHROME = 1
 

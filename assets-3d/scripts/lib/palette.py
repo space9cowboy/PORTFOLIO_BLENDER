@@ -18,12 +18,14 @@ PALETTE = {
     "plante": "#6E8A48",
     "fenetre": "#FFF0D2",
     "led": "#FFB45C",
+    "lisere": "#FFB45C",
     "fond": "#B7BDB2",
-    "neon": "#FF6A3D",
+    "neon": "#FF2A38",
     "ecran": "#1E2126",
     "ecran_allume": "#8FB2FF",
     "papier": "#FFDC93",
     "affiches": "#C4B5A6",
+    "jaune": "#F2B705",
 }
 
 # Couleur du soleil des aperçus (règle 9). Le ciel reprend la clé « fond ».

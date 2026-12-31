@@ -9,7 +9,7 @@ from palette import couleur
 # Affiches des tableaux, dessinées par affiches.py (règle 39) : seule texture image.
 AFFICHES = Path(__file__).resolve().parents[2] / "textures" / "affiches.png"
 
-CLES_EMISSIVES = {"fenetre", "led", "neon", "ecran", "ecran_allume", "papier"}
+CLES_EMISSIVES = {"fenetre", "led", "lisere", "neon", "ecran", "ecran_allume", "papier"}
 
 
 def materiau(cle, emission=0.0):

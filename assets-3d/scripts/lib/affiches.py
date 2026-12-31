@@ -1,4 +1,5 @@
-"""L'affiche du pin et les cinq pochettes, dessinées par le code (règles 39 et 42).
+"""L'affiche du pin et les cinq pochettes, dessinées par le code (règles 39 et 42), et les six
+aplats des cases du Rubik's Cube (A18b).
 
 `dessiner_affiches(chemin)` les construit côte à côte, comme une scène à plat (maillages et
 textes en émission pure), et les rend vues de dessus dans une seule image. Aucune image ni
@@ -40,6 +41,17 @@ TEINTES = {
     "aube": "#F3B99A",
 }
 
+# Couleurs des cases du Rubik's Cube (A18b), qui lit ici des aplats au lieu d'ajouter un matériau :
+# ni une affiche ni une pochette ne les emploie.
+CUBE = {
+    "blanc": "#F4F2EA",
+    "jaune": "#FFD21F",
+    "rouge": "#C4203A",
+    "orange": "#FF7A1C",
+    "vert": "#12924A",
+    "bleu": "#1558B8",
+}
+
 GRAINE = 16
 ECHANTILLONS = 64
 PAS_Z = 0.01                                    # chaque forme passe devant la précédente
@@ -58,7 +70,8 @@ def matiere(cle):
         arbre = mat.node_tree
         arbre.nodes.clear()
         emission = arbre.nodes.new("ShaderNodeEmission")
-        rvb = hex_vers_lineaire(TEINTES[cle]) if cle in TEINTES else couleur(cle)
+        propre = TEINTES.get(cle) or CUBE.get(cle.removeprefix("cube_"))
+        rvb = hex_vers_lineaire(propre) if propre else couleur(cle)
         emission.inputs["Color"].default_value = (*rvb, 1.0)
         sortie = arbre.nodes.new("ShaderNodeOutputMaterial")
         arbre.links.new(emission.outputs["Emission"], sortie.inputs["Surface"])
@@ -435,6 +448,7 @@ POCHETTES = {
     "morning-rain": ((378, 660), morning_rain, "papier"),
 }
 NUANCIER = (712, 668, 56)                       # x, y du premier carré uni, côté
+NUANCIER_CUBE = (712, 740, 32)                  # de même, pour les cases du cube
 
 
 def place_scene(morceau):
@@ -446,6 +460,12 @@ def point_uni(morceau):
     """Point de l'image (pixels) au milieu du carré uni d'un morceau."""
     x, y, c = NUANCIER
     return x + c * (list(POCHETTES).index(morceau) + 0.5), y + c / 2
+
+
+def point_cube(teinte):
+    """Point de l'image (pixels) au milieu du carré uni d'une couleur de CUBE."""
+    x, y, c = NUANCIER_CUBE
+    return x + c * (list(CUBE).index(teinte) + 0.5), y + c / 2
 
 
 # --- Rendu ------------------------------------------------------------------------------
@@ -491,7 +511,7 @@ def alleger(chemin):
     bpy.data.images.remove(image)
     pixels = np.rint(rvba.reshape(h, l, 4)[::-1, :, :3] * 255).astype(np.int32)
     code = pixels @ (65536, 256, 1)
-    aplats = [int(c.lstrip("#"), 16) for c in (*PALETTE.values(), *TEINTES.values())]
+    aplats = [int(c.lstrip("#"), 16) for c in (*PALETTE.values(), *TEINTES.values(), *CUBE.values())]
     arrondi = np.minimum(np.rint(pixels / PAS_TRANSITION) * PAS_TRANSITION, 255)
     pixels = np.where(np.isin(code, aplats)[:, :, None], pixels, arrondi).astype(np.uint8)
 
@@ -535,6 +555,9 @@ def dessiner_affiches(chemin):
     for k, (morceau, (_, dessin, unie)) in enumerate(POCHETTES.items()):
         dessin(Feuille(scene, place_scene(morceau), DEBORD))
         fond.rectangle(x + c * k, y, x + c * (k + 1), y + c, unie)
+    x, y, c = NUANCIER_CUBE
+    for k, teinte in enumerate(CUBE):
+        fond.rectangle(x + c * k, y, x + c * (k + 1), y + c, f"cube_{teinte}")
     regler(scene, chemin)
     bpy.ops.render.render(write_still=True, scene=SCENE)
     nettoyer()
