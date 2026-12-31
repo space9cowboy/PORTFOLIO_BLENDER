@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Node as NoeudGltf, NodeIO } from '@gltf-transform/core';
+import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assembler, SOURCES } from '../../outils/assembler-piece.mjs';
 import { ecrireAtlas } from '../../outils/atlas.mjs';
@@ -17,7 +19,10 @@ interface Atlas {
   noeuds: Record<string, { echelle: number; ilots: Ilot[] }>;
 }
 
-const io = new NodeIO();
+await MeshoptDecoder.ready;
+const io = new NodeIO()
+  .registerExtensions([EXTMeshoptCompression])
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const FICHIER_ATLAS = join(DOSSIER_EXPORT, 'bake', 'atlas.json');
 const atlas = JSON.parse(readFileSync(FICHIER_ATLAS, 'utf8')) as Atlas;
 let piece: DocumentGltf;

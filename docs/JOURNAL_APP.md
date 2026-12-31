@@ -2,6 +2,14 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A19 · Compression de la pièce (2026-12-31)
+
+- **Résumé** : `room.glb` est compressé avec Meshopt à la fin de `npm run piece`, et le site le lit avec le décodeur de three. Premier chargement de 3,23 Mo au lieu de 4,99 : il reste 1,77 Mo avant la limite. Objets cliquables et animés identiques au bit près, rendu inchangé, 104 appels de dessin, aucun bake. Dépendances de développement : `meshoptimizer` 1.2.0 et `@gltf-transform/extensions` 4.5.1. Tests : 157 Vitest, 194 Playwright.
+- **Fichiers créés** : `outils/compression.mjs`, `tests/unitaires/compression.test.ts`, `tests/e2e/compression.spec.ts`, `docs/rapports/A19.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A19.md](rapports/A19.md)
+
 ## A18b · Ambiance de nuit (2026-12-30)
 
 - **Résumé** : une enseigne « ON AIR », des liserés rouges dans le meuble à vinyles et une guirlande remplacent le néon « LOÏC » et la bande lumineuse du haut des murs, éteinte la nuit. Un Rubik's Cube rejoint le bureau. Une horloge murale donne l'heure du visiteur, avec une image par seconde et aucune quand l'onglet est caché. Cartes de lumière, image de repli et image de partage refaites. 104 appels de dessin en vue d'ensemble (nouvelle limite : 105) ; premier chargement de 4,99 Mo, à 12 666 octets de la limite. Tests : 151 Vitest, 192 Playwright.
