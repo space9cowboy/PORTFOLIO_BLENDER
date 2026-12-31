@@ -2,6 +2,22 @@
 
 Une entrée par étape, la plus récente en haut.
 
+## A18b · Ambiance de nuit (2026-12-30)
+
+- **Résumé** : une enseigne « ON AIR », des liserés rouges dans le meuble à vinyles et une guirlande remplacent le néon « LOÏC » et la bande lumineuse du haut des murs, éteinte la nuit. Un Rubik's Cube rejoint le bureau. Une horloge murale donne l'heure du visiteur, avec une image par seconde et aucune quand l'onglet est caché. Cartes de lumière, image de repli et image de partage refaites. 104 appels de dessin en vue d'ensemble (nouvelle limite : 105) ; premier chargement de 4,99 Mo, à 12 666 octets de la limite. Tests : 151 Vitest, 192 Playwright.
+- **Fichiers créés** : `assets-3d/scripts/a18_ambiance.py`, `src/scene/horloge.ts`, `tests/unitaires/horloge.test.ts`, `tests/e2e/horloge.spec.ts`, `docs/rapports/A18b.md`.
+- **Fichiers supprimés** : `assets-3d/scripts/a18_neon.py`.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A18b.md](rapports/A18b.md)
+
+## A18 · Pochettes et néon (2026-12-29)
+
+- **Résumé** : chaque morceau du lecteur a sa pochette dans la pièce : deux au mur, à la place de l'affiche de la montagne, et trois dans le meuble à vinyles. Un support vide attend près de la platine. Un néon « LOÏC » s'allume la nuit au-dessus de la bibliothèque. Les pochettes ne bougent pas encore (P06). Cartes de lumière, image de repli et image de partage refaites. 99 appels de dessin en vue d'ensemble, pour 100 interdits ; premier chargement de 4,94 Mo. Tests : 138 Vitest, 184 Playwright.
+- **Fichiers créés** : `assets-3d/scripts/a18_neon.py`, `assets-3d/scripts/lib/pochettes.py`, `assets-3d/export/a18.glb`, `assets-3d/apercus/a18.png`, `tests/unitaires/pochettes.test.ts`, `docs/rapports/A18.md`.
+- **Fichiers supprimés** : aucun.
+- **Fichiers modifiés** : voir le rapport.
+- **Rapport** : [docs/rapports/A18.md](rapports/A18.md)
+
 ## P05 · Ambiance (2026-12-29)
 
 - **Résumé** : une vapeur légère monte du mug dans la vue Contact, en un seul appel de dessin et à 30 images par seconde au plus ; elle est absente si le visiteur demande moins d'animations. Le panneau Musique a un vrai lecteur : cinq morceaux de TAD (CC0), lancés seulement par un clic, avec un bouton dans l'en-tête ; le disque suit la musique. Deux onglets relient Musique et Guitare. Aucun morceau n'est téléchargé avant l'ouverture ; premier chargement de 4,89 Mo. Comportement sur un vrai iPhone à vérifier. Tests : 132 Vitest, 184 Playwright.

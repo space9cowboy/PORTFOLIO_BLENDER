@@ -1,11 +1,12 @@
-"""A16 : deux tableaux encadrés, aux emplacements marqués par Loïc.
+"""A16 : l'affiche encadrée du pin et, depuis A18, les deux pochettes du mur droit.
 
-- `deco_tableau_pin` : mur gauche, entre l'angle avant et la bibliothèque ;
-- `deco_tableau_montagne` : mur droit, sous le tableau de liège.
-Cadre en `ecran`, affiche en `affiches` (règle 39) : les deux affiches sont
-dessinées par lib/affiches.py, côte à côte dans textures/affiches.png, lue par la carte
-`UVMap`. Décor fixe : ni
-`pf_section`, ni `pf_anim`. Le format de chaque cadre suit celui de son affiche.
+- `deco_tableau_pin` : mur gauche, entre l'angle avant et la bibliothèque. Cadre en `ecran`,
+  affiche en `affiches` ; le format du cadre suit celui de l'affiche ;
+- `deco_pochette_countryside` et `deco_pochette_oceanside` : mur droit, côte à côte sous le
+  tableau de liège, à la place de l'affiche de la montagne (retirée en A18). Objets mobiles
+  (`pf_anim = "pochette"`, règle 42), sans `pf_section` ; chacune est posée sur un tasseau en
+  noyer, `deco_tasseau_countryside` et `deco_tasseau_oceanside`, décor fixe.
+L'image commune, textures/affiches.png, est dessinée par lib/affiches.py (règle 39).
 L'aperçu montre aussi A01 à A13 et A15. Commandes de lancement : voir assets-3d/README.md.
 """
 
@@ -19,32 +20,37 @@ sys.path.insert(0, str(ASSETS / "scripts" / "lib"))
 import bpy
 from mathutils import Vector
 
-from affiches import IMAGE, MONTAGNE, PIN, dessiner_affiches
+from affiches import IMAGE, PIN, dessiner_affiches
 from apercu import apercu, importer_contexte
 from export import exporter_glb
 from materiaux import AFFICHES, texturer
 from outils import (assembler, collection, collection_propre, doublons, extras, nouveau,
-                    ouvrir_blend, pave, primitives, r6, triangles_objet, uv_bake,
+                    ordonner, ouvrir_blend, pave, primitives, r6, triangles_objet, uv_bake,
                     verifier_budget)
+from pochettes import CENTRE_DU_DOS, COTE, carte_d_image, pochette
 
 ETAPE = "A16"
 BUDGET = 500                                    # règle 8 (table des budgets)
 CONTEXTE = [ASSETS / "export" / f"a{n:02d}.glb" for n in (*range(1, 14), 15)]
-CLES = ["ecran", "affiches"]
+CLES = ["ecran", "affiches"]                    # du tableau
 CADRE, AFFICHE = range(2)
 AXE_X, AXE_Y, AXE_Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
 # Nom, milieu du cadre contre le mur, droite du tableau vu de face, vers la pièce, hauteur de
 # l'affiche (m), place de l'affiche dans l'image.
-TABLEAUX = (
-    ("deco_tableau_pin", Vector((0.0, 0.385, 1.46)), AXE_Y, AXE_X, 0.69, PIN),
-    ("deco_tableau_montagne", Vector((0.914, 3.6, 1.12)), AXE_X, -AXE_Y, 0.40,
-     MONTAGNE),
-)
+TABLEAU = ("deco_tableau_pin", Vector((0.0, 0.385, 1.46)), AXE_Y, AXE_X, 0.69, PIN)
 PROFIL = 0.018                                  # largeur d'un montant
 EPAISSEUR = 0.022
 RETRAIT = 0.007                                 # de l'affiche, derrière l'avant du cadre
 BISEAU = 0.003                                  # règle 19
+
+# --- Pochettes du mur droit, sous le liège (x de 0,514 à 1,314, bas en z = 1,40) ----------
+POCHETTES = (("countryside", 0.734), ("oceanside", 1.094))      # morceau, milieu en x
+POCHETTE_BAS = 0.985                            # dessus des tasseaux
+POCHETTE_EP = 0.010
+JEU_MUR = 0.002                                 # du dos au mur
+TASSEAU = (0.20, 0.024, 0.018)                  # largeur, saillie, hauteur
+LIBRE = ((0.408, 1.420), (0.864, 1.400))        # entre pilier et appui, entre robot et liège
 
 
 def tableau(nom, o, droite, sortie, hauteur, place, col):
@@ -70,23 +76,40 @@ def tableau(nom, o, droite, sortie, hauteur, place, col):
     pieces.append(fond)
     obj = assembler(nom, pieces, o, CLES, col)
 
-    # Carte de rendu de l'affiche : sa place dans l'image commune (v vers le haut).
-    me = obj.data
-    carte = me.uv_layers["UVMap"]
-    (l, h), n = IMAGE, 0
-    for face in me.polygons:
+    # Carte de rendu de l'affiche : sa place dans l'image commune.
+    def place_affiche(face):
         if face.material_index != AFFICHE:
-            continue
-        n += 1
+            return None
         if face.normal.dot(sortie) < 0.999:
             raise RuntimeError(f"ERREUR : l'affiche de {nom} tourne le dos à la pièce")
-        for i in face.loop_indices:
-            co = me.vertices[me.loops[i].vertex_index].co
-            u, v = co.dot(droite) / (2 * a) + 0.5, co.z / (2 * b) + 0.5
-            carte.uv[i].vector = ((px + u * pl) / l, 1 - (py + (1 - v) * ph) / h)
+        return place
+
+    n = carte_d_image(obj, place_affiche, droite, (-a, -b), (2 * a, 2 * b))
     if n != 1:
         raise RuntimeError(f"ERREUR : {n} faces d'affiche dans {nom}")
+    texturer(bpy.data.materials["mat_affiches"], AFFICHES)
     return obj
+
+
+def pochettes_du_mur(col):
+    """Deux pochettes posées sur leur tasseau. Origines : centre du dos ; mur, sous la
+    pochette, pour le tasseau."""
+    objets = []
+    for morceau, x in POCHETTES:
+        nom = morceau.replace("-", "_")
+        obj = pochette(f"deco_pochette_{nom}", morceau, POCHETTE_EP, CENTRE_DU_DOS, col)
+        obj.location = (x, r6(3.6 - JEU_MUR), r6(POCHETTE_BAS + COTE / 2))
+        l, p, h = TASSEAU
+        o = Vector((x, 3.6, POCHETTE_BAS))
+        barre = pave(((r6(x - l / 2), r6(x + l / 2)), (r6(3.6 - p), 3.6),
+                      (r6(POCHETTE_BAS - h), POCHETTE_BAS)), o, biseau=BISEAU, segments=1,
+                     cachees=lambda c: c.y > 3.6)
+        objets += [obj, assembler(f"deco_tasseau_{nom}", [ordonner(barre)], o, ["noyer"], col)]
+        (x0, x1), (z0, z1) = LIBRE
+        if not (x0 < x - COTE / 2 and x + COTE / 2 < x1
+                and z0 < POCHETTE_BAS - h and POCHETTE_BAS + COTE < z1):
+            raise RuntimeError(f"ERREUR : la pochette {morceau} sort de la place libre")
+    return objets
 
 
 def main():
@@ -95,9 +118,7 @@ def main():
     dessiner_affiches(AFFICHES)
     decor = collection("DECOR")
     col = collection_propre("A16_TABLEAUX", decor)
-    for donnees in TABLEAUX:
-        obj = tableau(*donnees, col)
-        texturer(bpy.data.materials["mat_affiches"], AFFICHES)
+    for obj in [tableau(*TABLEAU, col), *pochettes_du_mur(col)]:
         extras(obj, pf_asset=ETAPE)
         uv_bake(obj)
         bpy.context.view_layer.update()

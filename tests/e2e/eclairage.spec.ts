@@ -45,7 +45,7 @@ test('la carte de nuit arrive après l’affichage de la pièce, en 5 Mo au plus
   expect(premier).toBeLessThanOrEqual(5_000_000);
 });
 
-test('jour et nuit changent la carte sans rien recharger, en moins de 100 appels', async ({
+test('jour et nuit changent la carte sans rien recharger, en 105 appels au plus', async ({
   page,
 }) => {
   const fichiers = suivre(page);
@@ -53,11 +53,11 @@ test('jour et nuit changent la carte sans rien recharger, en moins de 100 appels
   const carte = () => page.evaluate(() => window.__studio?.carte());
   const appels = () => page.evaluate(() => window.__studio?.appels().appels ?? Infinity);
   expect(await carte()).toBe('jour');
-  expect(await appels()).toBeLessThan(100);
+  expect(await appels()).toBeLessThanOrEqual(105);
 
   await page.getByRole('button', { name: 'Passer en mode nuit' }).click();
   await expect.poll(carte).toBe('nuit');
-  expect(await appels()).toBeLessThan(100);
+  expect(await appels()).toBeLessThanOrEqual(105);
   await page.getByRole('button', { name: 'Passer en mode jour' }).click();
   await expect.poll(carte).toBe('jour');
   await page.getByRole('button', { name: 'Passer en mode nuit' }).click();

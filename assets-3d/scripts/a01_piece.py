@@ -137,9 +137,9 @@ def murs(col):
            vide=lambda i, j, k: (i, k) == (1, 1))
     # Un seul liseré en L : la case vide est l'intérieur de la pièce.
     volume("mur_lisere", (-EP_MUR, 0.0, COTE), (0.0, COTE, COTE_DALLE),
-           (HAUT_MUR, HAUT_LISERE), "led", col,
+           (HAUT_MUR, HAUT_LISERE), "lisere", col,
            vide=lambda i, j, k: (i, j) == (1, 0))
-    materiau("led", emission=EMISSION_LISERE)
+    materiau("lisere", emission=EMISSION_LISERE)     # éteint la nuit (règle 35, A18b)
 
 
 def main():

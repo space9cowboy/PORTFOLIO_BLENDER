@@ -43,7 +43,7 @@ from outils import (assembler, biseauter, catmull_rom, cellules, collection,
                     triangles_objet, uv_bake, verifier_budget)
 
 ETAPE = "A12"
-BUDGET = 25000                                  # règle 8 (table des budgets)
+BUDGET = 21000                                  # règle 8 (table des budgets)
 VISEE = 12000                                   # triangles visés (prompt)
 # Primitives par objet, dans l'ordre du prompt, puis l'ampli (ajout de Loïc).
 PRIMITIVES_ATTENDUES = {"deco_tapis": 2, "deco_plante_sol": 3, "deco_plante_meuble": 3,

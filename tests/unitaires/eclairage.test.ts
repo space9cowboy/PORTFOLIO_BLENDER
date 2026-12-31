@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Mesh, MeshLambertMaterial, MeshStandardMaterial, type Object3D, Texture } from 'three';
+import {
+  Box3,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  type Object3D,
+  Texture,
+} from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   cleDePalette,
@@ -85,6 +92,38 @@ describe('éclairage précalculé', () => {
     expect(ECLAIRAGE.jour.emission.papier).toBe(0);
     expect(ECLAIRAGE.nuit.emission.papier).toBeGreaterThan(0.5);
     expect(materiaux().map(cleDePalette)).toContain('papier');
+  });
+
+  it('éteint l’enseigne et les liserés le jour, les allume la nuit, dans le décor fixe', () => {
+    expect(ECLAIRAGE.jour.emission.neon).toBe(0);
+    expect(ECLAIRAGE.nuit.emission.neon).toBeGreaterThan(0.5);
+    const neons: Object3D[] = [];
+    scene.traverse((o) => {
+      if (
+        (o as Mesh).isMesh &&
+        cleDePalette((o as Mesh).material as MeshLambertMaterial) === 'neon'
+      )
+        neons.push(o);
+    });
+    expect(neons.map((o) => o.name)).toEqual(['decor_neon']);
+    expect(neons.map((o) => ((o as Mesh).material as MeshLambertMaterial).color.getHex())).toEqual([
+      0xff2a38,
+    ]);
+    // Plus de lettres au mur gauche : tout le néon est contre le mur droit (z < −3), sous 0,9 m.
+    const boite = new Box3().setFromObject(neons[0] as Object3D);
+    expect(boite.max.z).toBeLessThan(-3);
+    expect(boite.max.y).toBeLessThan(0.9);
+  });
+
+  it('allume la bande du haut des murs comme la LED le jour, et l’éteint la nuit', () => {
+    expect(ECLAIRAGE.jour.emission.lisere).toBe(ECLAIRAGE.jour.emission.led);
+    expect(ECLAIRAGE.nuit.emission.lisere).toBe(0);
+    const couleur = (cle: string) =>
+      materiaux()
+        .find((m) => cleDePalette(m) === cle)
+        ?.color.getHex();
+    expect(couleur('lisere')).toBeDefined();
+    expect(couleur('lisere')).toBe(couleur('led'));
   });
 
   it('allume plus la LED et l’écran la nuit, et éteint la fenêtre', () => {

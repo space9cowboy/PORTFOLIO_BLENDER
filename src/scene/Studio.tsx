@@ -26,6 +26,7 @@ import { Regie, type Visee } from './regie';
 import { Surfaces } from './surfaces';
 import { allumer, eteindre, rafraichir } from './surbrillance';
 import { positionCafe, SECTION_VAPEUR, Vapeur } from './vapeur';
+import { Horloge } from './horloge';
 import { chargerCarte, ECLAIRAGE, Eclairage, type Mode } from './eclairage';
 import { appliquer, positionCamera } from './vues';
 
@@ -97,6 +98,17 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
   useEffect(() => () => reveil.annuler(), [reveil]);
 
   useEffect(() => () => vapeur.liberer(), [vapeur]);
+
+  // Horloge du mur : une image par seconde, aucune quand l'onglet est caché.
+  const horloge = useMemo(() => new Horloge(racine, () => invalidate()), [racine, invalidate]);
+  useEffect(() => {
+    document.addEventListener('visibilitychange', horloge.suivreOnglet);
+    horloge.suivreOnglet();
+    return () => {
+      document.removeEventListener('visibilitychange', horloge.suivreOnglet);
+      horloge.annuler();
+    };
+  }, [horloge]);
 
   useEffect(() => {
     etat.getState().definirBugsTotal(bugs.liste.length);
@@ -243,7 +255,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     });
   }, [etat, regie, animations, carteJour, appliquerMode, invalidate]);
 
-  // Caméra (une seule, en perspective, déplacée par la régie), objets animés, bugs et vapeur.
+  // Caméra (une seule, en perspective, déplacée par la régie), objets animés, bugs, vapeur et
+  // horloge.
   // Une image n'en demande une autre que si quelque chose bouge encore.
   useFrame(() => {
     const t = maintenant();
@@ -254,6 +267,7 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
       animations.ouvrir(regie.visee.cle, t, mouvementReduit());
     }
     if (fini) preparerSurfaces();
+    horloge.avancer();
     const bouge = animations.avancer(t);
     const { vif, attente } = bugs.avancer(t, mouvementReduit());
     const surLeMug = regie.visee.type === 'section' && regie.visee.cle === SECTION_VAPEUR;
@@ -593,6 +607,8 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
       },
       /** Avancement du fondu de la vapeur, de 0 (absente) à 1. */
       vapeur: () => (vapeur.objet.visible ? vapeur.force : 0),
+      /** Angle affiché par chaque aiguille de l'horloge, en degrés à partir de midi. */
+      aiguilles: () => horloge.angles(),
       compteur: () => ({
         attrapes: etat.getState().bugsAttrapes.length,
         total: etat.getState().bugsTotal,
@@ -621,6 +637,7 @@ export function Studio({ racine, carteJour }: { racine: Object3D; carteJour: Tex
     animations,
     bugs,
     vapeur,
+    horloge,
     etat,
     gl,
     scene,

@@ -1,43 +1,63 @@
-"""Les deux affiches des tableaux, dessinées par le code (règle 39).
+"""L'affiche du pin et les cinq pochettes, dessinées par le code (règles 39 et 42), et les six
+aplats des cases du Rubik's Cube (A18b).
 
-`dessiner_affiches(chemin)` construit les deux affiches côte à côte, comme une scène à plat
-(maillages et textes en émission pure), et les rend vues de dessus dans une seule image. Aucune
-image ni aucun tracé importé ; polices livrées avec Blender (Inter et Noto Sans CJK, licence OFL).
+`dessiner_affiches(chemin)` les construit côte à côte, comme une scène à plat (maillages et
+textes en émission pure), et les rend vues de dessus dans une seule image. Aucune image ni
+aucun tracé importé ; polices livrées avec Blender (Inter et Noto Sans CJK, licence OFL).
 
 - `PIN` : un pin penché par le vent, « 松 » (le pin) ;
-- `MONTAGNE` : montagne, soleil et mer, « 七転び八起き » (tomber sept fois, se relever huit).
+- `POCHETTES` : une scène sans texte par morceau du catalogue, et la couleur unie de son dos.
 
 Les mesures sont en pixels de l'image, x vers la droite, y vers le bas.
 """
 
 import random
+import struct
+import zlib
 from math import cos, hypot, pi, sin
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix
 from mathutils.geometry import delaunay_2d_cdt
 
-from palette import couleur, hex_vers_lineaire
+from palette import PALETTE, couleur, hex_vers_lineaire
 
-IMAGE = (884, 519)
-# Place de chaque affiche dans l'image : x, y (depuis le haut), largeur, hauteur.
+IMAGE = (1022, 978)
+# Place de l'affiche dans l'image : x, y (depuis le haut), largeur, hauteur.
 PIN = (8, 8, 354, 503)
-MONTAGNE = (378, 8, 498, 371)
+COTE = 310                                      # côté d'une pochette
+DEBORD = 8                                      # débord des fonds autour d'une pochette
 MARGE_TEXTE = 0.04                              # du bord de l'affiche, au moins
 
-# Teintes propres aux affiches ; toutes les autres viennent de la palette (règle 1).
+# Teintes propres à l'image, six au plus ; les autres viennent de la palette (règle 1).
 TEINTES = {
     "ciel": "#7DB4D6",
     "aiguilles": "#3F5E3A",                     # le vert sombre du pin
-    "montagne": "#4A5A70",
     "mer": "#1F3F6E",
+    "sapin": "#1F3B38",
+    "brume": "#93AEB3",
+    "aube": "#F3B99A",
+}
+
+# Couleurs des cases du Rubik's Cube (A18b), qui lit ici des aplats au lieu d'ajouter un matériau :
+# ni une affiche ni une pochette ne les emploie.
+CUBE = {
+    "blanc": "#F4F2EA",
+    "jaune": "#FFD21F",
+    "rouge": "#C4203A",
+    "orange": "#FF7A1C",
+    "vert": "#12924A",
+    "bleu": "#1558B8",
 }
 
 GRAINE = 16
 ECHANTILLONS = 64
 PAS_Z = 0.01                                    # chaque forme passe devant la précédente
 SCENE = "a16_affiches"
+OCTETS_MAX = 120_000
+PAS_TRANSITION = 8                              # niveaux (sur 255), voir alleger
 LATIN, JAPONAIS = "Inter.woff2", "Noto Sans CJK Regular.woff2"
 
 
@@ -50,7 +70,8 @@ def matiere(cle):
         arbre = mat.node_tree
         arbre.nodes.clear()
         emission = arbre.nodes.new("ShaderNodeEmission")
-        rvb = hex_vers_lineaire(TEINTES[cle]) if cle in TEINTES else couleur(cle)
+        propre = TEINTES.get(cle) or CUBE.get(cle.removeprefix("cube_"))
+        rvb = hex_vers_lineaire(propre) if propre else couleur(cle)
         emission.inputs["Color"].default_value = (*rvb, 1.0)
         sortie = arbre.nodes.new("ShaderNodeOutputMaterial")
         arbre.links.new(emission.outputs["Emission"], sortie.inputs["Surface"])
@@ -60,9 +81,11 @@ def matiere(cle):
 class Feuille:
     """Une affiche : dessine dans son rectangle, une forme par-dessus l'autre."""
 
-    def __init__(self, scene, rectangle):
+    def __init__(self, scene, rectangle, debord=None):
+        """`debord` : le dessin est coupé à cette distance autour du rectangle."""
         self.scene = scene
         self.x, self.y, self.l, self.h = rectangle
+        self.debord = debord
 
     def poser(self, maillage, cle, dx=0.0, dy=0.0):
         maillage.materials.clear()
@@ -73,9 +96,17 @@ class Feuille:
 
     def forme(self, points, cle):
         """Polygone plein (il peut être creux par endroits)."""
+        if self.debord is not None:
+            points = couper(points, -self.debord, COTE + self.debord)
+            if len(points) < 3:
+                return
         maillage = bpy.data.meshes.new(f"{SCENE}_forme")
         maillage.from_pydata([(x, -y, 0.0) for x, y in points], [], [range(len(points))])
         self.poser(maillage, cle)
+
+    def fond(self, cle):
+        """Fond d'une pochette, avec son débord."""
+        self.rectangle(-DEBORD, -DEBORD, COTE + DEBORD, COTE + DEBORD, cle)
 
     def rectangle(self, x0, y0, x1, y1, cle):
         self.forme(((x0, y0), (x1, y0), (x1, y1), (x0, y1)), cle)
@@ -120,6 +151,24 @@ class Feuille:
             raise RuntimeError(f"ERREUR : « {phrase} » est trop près du bord")
         for dx, dy in arc(0, 0, gras, gras, 0, 2 * pi, 12)[:-1]:
             self.poser(maillage, cle, dx, dy)
+
+
+def couper(points, mini, maxi):
+    """Partie du polygone dans le carré de `mini` à `maxi` (Sutherland et Hodgman)."""
+    for axe in (0, 1):
+        for limite, sens in ((mini, 1), (maxi, -1)):
+            sortie = []
+            for p, q in zip(points, [*points[1:], points[0]]):
+                dp, dq = (p[axe] - limite) * sens, (q[axe] - limite) * sens
+                if dp >= 0:
+                    sortie.append(p)
+                if (dp >= 0) != (dq >= 0):
+                    t = dp / (dp - dq)
+                    sortie.append(tuple(p[i] + t * (q[i] - p[i]) for i in (0, 1)))
+            points = sortie
+            if not points:
+                return points
+    return points
 
 
 def bornes(maillage, axe):
@@ -252,41 +301,171 @@ def affiche_pin(feuille):
     feuille.texte("STUDIO · 2026", "accent", milieu, 466, 11, gras=0.25)
 
 
-# --- La montagne ------------------------------------------------------------------------
-PANNEAU = (30, 68, 468, 312)                    # gauche, haut, droite, bas
-SOLEIL = (392, 122, 32)
-MER = 254                                       # haut de la mer
-VAGUE = 11                                      # rayon d'un arc
-# Pente gauche, deux sommets, pente droite.
-MONT = ((52, 260), (98, 234), (138, 196), (168, 152), (190, 104), (199, 97), (208, 106),
-        (217, 113), (227, 104), (236, 99), (246, 110), (272, 156), (306, 198), (352, 234),
-        (404, 260))
-# La cime blanche reprend le haut de MONT, puis revient en dents de droite à gauche.
-NEIGE = (*MONT[3:12], (262, 170), (252, 153), (242, 182), (230, 157), (219, 190), (207, 160),
-         (196, 178), (186, 154), (175, 168))
+# --- Les cinq pochettes ------------------------------------------------------------------
+# Une scène sans texte par morceau, dans un carré de COTE pixels. Les fonds débordent de
+# DEBORD : la carte graphique, qui moyenne des pixels voisins, ne lit jamais une autre scène.
+
+def sapin(feuille, x, bas, h, cle):
+    """Sapin : trois étages et un tronc court."""
+    for debut, fin, large in ((0.0, 0.46, 0.17), (0.24, 0.72, 0.24), (0.48, 0.92, 0.31)):
+        feuille.forme(((x, bas - h * (1 - debut)), (x + large * h, bas - h * (1 - fin)),
+                       (x - large * h, bas - h * (1 - fin))), cle)
+    feuille.rectangle(x - 0.035 * h, bas - 0.1 * h, x + 0.035 * h, bas, cle)
 
 
-def affiche_montagne(feuille):
-    milieu = feuille.l / 2
-    feuille.texte("七転び八起き", "blanc_meuble", milieu, 21, 33, gras=0.5, police=JAPONAIS)
+def nuage(feuille, x, y, e, cle):
+    """Nuage plat dessous ; `e` : échelle."""
+    for dx, dy, r in ((-34, -10, 15), (-12, -20, 22), (14, -15, 19), (34, -8, 12)):
+        feuille.ovale(x + dx * e, y + dy * e, r * e, r * e, cle)
+    feuille.forme([*arc(x - 36 * e, y - 6 * e, 14 * e, 8 * e, pi / 2, 3 * pi / 2, 12),
+                   *arc(x + 36 * e, y - 6 * e, 12 * e, 8 * e, -pi / 2, pi / 2, 12)], cle)
 
-    g, haut, d, bas = PANNEAU
-    feuille.rectangle(g, haut, d, bas, "ciel")
-    x, y, r = SOLEIL
-    feuille.ovale(x, y, r, r, "accent")
-    feuille.forme(MONT, "montagne")
-    feuille.forme(NEIGE, "blanc_meuble")
-    feuille.rectangle(g, MER, d, bas, "mer")
-    pas = (d - g) / 16
-    for rang in range(4):
-        decale = rang % 2
-        for k in range(16 - decale):
-            x = g + pas * (k + 0.5 + decale / 2)
-            feuille.trait(arc(x, MER + 16 + 12.5 * rang, VAGUE, VAGUE * 0.85, pi, 0, 24),
-                          "ecran_allume", (2.2, 2.2))
 
-    feuille.texte("TOMBER SEPT FOIS, SE RELEVER HUIT", "blanc_meuble", milieu, 330, 18,
-                  gras=0.35)
+def colline(feuille, points, cle):
+    """Sol sous une ligne de crête, jusqu'en bas."""
+    crete = courbe(points)
+    feuille.forme([*crete, (COTE + DEBORD, COTE + DEBORD), (-DEBORD, COTE + DEBORD)], cle)
+
+
+def countryside(f):
+    """La campagne : soleil, collines, maison au toit rouge, champ doré."""
+    f.fond("ciel")
+    f.ovale(64, 66, 31, 31, "papier")
+    nuage(f, 214, 74, 1.15, "blanc_meuble")
+    colline(f, ((-8, 176), (60, 138), (130, 150), (210, 124), (318, 160)), "aiguilles")
+    colline(f, ((-8, 196), (80, 186), (170, 172), (250, 184), (318, 178)), "plante")
+    # Maison
+    f.rectangle(178, 152, 236, 196, "blanc_meuble")
+    f.forme(((168, 154), (188, 122), (226, 122), (246, 154)), "accent")
+    f.rectangle(200, 170, 214, 196, "noyer")
+    # Arbre
+    f.rectangle(92, 158, 100, 200, "noyer")
+    f.ovale(96, 138, 27, 31, "aiguilles")
+    colline(f, ((-8, 226), (90, 206), (200, 204), (318, 222)), "led")
+    for bas in (-90, -20, 45, 105, 165, 230, 300, 390):
+        haut = 155 + (bas - 155) * 0.34
+        y = 211 + abs(haut - 150) * 0.10
+        f.trait(((haut, y), ((haut + bas) / 2, (y + 318) / 2), (bas, 318)), "parquet", (2, 9))
+
+
+def oceanside(f):
+    """L'océan : grand soleil couchant posé sur la mer, voilier, plage."""
+    f.fond("aube")
+    f.ovale(176, 150, 72, 72, "accent")
+    f.rectangle(-DEBORD, 152, COTE + DEBORD, COTE + DEBORD, "mer")
+    for y, l in ((164, 58), (178, 44), (192, 50), (206, 30), (220, 20)):
+        f.rectangle(176 - l, y, 176 + l, y + 5, "accent")
+    for x, y in ((30, 178), (282, 176), (22, 210), (262, 204), (290, 226), (108, 214)):
+        f.trait(arc(x, y, 13, 7, pi, 0, 16), "ecran_allume", (3, 3))
+    # Voilier
+    f.forme(((44, 172), (118, 172), (104, 190), (58, 190)), "noyer")
+    f.forme(((82, 72), (82, 166), (122, 166)), "blanc_meuble")
+    f.forme(((76, 88), (76, 166), (44, 166)), "blanc_meuble")
+    colline(f, ((-8, 240), (70, 252), (160, 238), (240, 252), (318, 236)), "blanc_meuble")
+    colline(f, ((-8, 250), (70, 263), (160, 249), (240, 263), (318, 247)), "tapis")
+
+
+def rainy_forest(f):
+    """La forêt sous la pluie : sapins sombres dans la brume, traits de pluie serrés."""
+    f.fond("brume")
+    for x, h in ((20, 128), (66, 150), (116, 124), (160, 156), (206, 130), (252, 152), (292, 126)):
+        sapin(f, x, 236, h, "aiguilles")
+    f.rectangle(-DEBORD, 218, COTE + DEBORD, COTE + DEBORD, "aiguilles")
+    for x, h in ((58, 178), (150, 146), (244, 190)):
+        sapin(f, x, 286, h, "sapin")
+    colline(f, ((-8, 280), (100, 272), (210, 282), (318, 272)), "sapin")
+    nuage(f, 96, 52, 1.5, "blanc_meuble")
+    nuage(f, 222, 42, 1.4, "blanc_meuble")
+    for rang in range(5):
+        for k in range(7):
+            x, y = 26 + 44 * k + 22 * (rang % 2), 72 + 46 * rang
+            if x < COTE - 6:
+                f.trait(((x, y), (x - 5, y + 13), (x - 10, y + 26)), "blanc_meuble", (3, 3))
+
+
+def cat_caffe(f):
+    """Le chat au café : un chat noir assis devant une grande tasse fumante."""
+    f.fond("parquet")
+    f.ovale(128, 128, 104, 104, "papier")
+    # Queue, corps, tête, oreilles
+    f.trait(courbe(((92, 230), (48, 226), (24, 198), (30, 164), (48, 156))), "ecran", (20, 13))
+    f.forme(courbe(((62, 240), (66, 190), (88, 150), (112, 138), (138, 150), (160, 190),
+                    (164, 240))), "ecran")
+    f.ovale(112, 112, 45, 39, "ecran")
+    f.forme(((70, 104), (72, 48), (106, 78)), "ecran")
+    f.forme(((154, 104), (152, 48), (118, 78)), "ecran")
+    for x in (95, 129):
+        f.ovale(x, 110, 9, 10, "papier")
+        f.ovale(x, 110, 3, 8, "ecran")
+    f.forme(((107, 124), (117, 124), (112, 130)), "aube")
+    f.trait(arc(112, 142, 32, 10, pi, 2 * pi, 24), "accent", (8, 8))
+    # Table, soucoupe et tasse
+    f.rectangle(-DEBORD, 238, COTE + DEBORD, COTE + DEBORD, "noyer")
+    f.ovale(226, 254, 58, 10, "tapis")
+    f.trait(arc(268, 206, 19, 18, -pi / 2, pi / 2, 24), "blanc_meuble", (9, 9))
+    f.forme([(180, 178), (272, 178), *courbe(((272, 184), (264, 230), (244, 252))),
+             *courbe(((208, 252), (188, 230), (180, 184)))], "blanc_meuble")
+    f.ovale(226, 178, 46, 9, "tapis")
+    f.ovale(226, 179, 39, 6, "noyer")
+    for x in (210, 240):
+        f.trait(courbe(((x, 164), (x - 9, 146), (x + 7, 126), (x - 3, 104))), "blanc_meuble",
+                (8, 3))
+
+
+def morning_rain(f):
+    """La pluie du matin : parapluie rouge, soleil pâle derrière un nuage, gouttes, flaque."""
+    f.fond("papier")
+    f.ovale(248, 62, 34, 34, "led")
+    nuage(f, 208, 92, 1.35, "blanc_meuble")
+    nuage(f, 66, 58, 1.1, "blanc_meuble")
+    f.rectangle(-DEBORD, 262, COTE + DEBORD, COTE + DEBORD, "ciel")
+    for x, y in ((34, 92), (82, 78), (24, 156), (22, 222), (278, 128), (288, 186), (270, 232),
+                 (232, 118), (122, 72), (56, 122)):
+        f.forme([(x, y - 14), *arc(x, y + 3, 7, 7, 0.45, -pi - 0.45, 20)], "mer")
+    # Parapluie : manche, toile à quatre pans
+    f.trait([(155, 122), (155, 190), (155, 256), *arc(168, 256, 13, 13, pi, 2 * pi, 16)[1:]],
+            "noyer", (7, 7))
+    toile = arc(155, 196, 100, 92, 0, pi, 48)
+    bas = []
+    for k in range(4):
+        bas += arc(80 + 50 * k, 196, 25, 13, pi, 0, 12)[(1 if k else 0):]
+    f.forme([*toile, *bas[1:-1]], "accent")
+    f.trait(((155, 90), (155, 98), (155, 106)), "noyer", (6, 6))
+    for x in (105, 205):
+        f.trait(courbe(((155, 104), ((155 + x) / 2 + (x - 155) * 0.22, 134), (x, 194))), "aube",
+                (2, 4))
+    for rx, ry in ((74, 13), (44, 7)):
+        f.trait(arc(160, 284, rx, ry, 0, 2 * pi, 48), "blanc_meuble", (3, 3))
+
+
+# Identifiant du catalogue (src/musique/catalogue.ts) : coin de la scène dans l'image, dessin,
+# couleur unie du dos et des tranches.
+POCHETTES = {
+    "countryside": ((378, 8), countryside, "plante"),
+    "oceanside": ((704, 8), oceanside, "mer"),
+    "rainy-forest": ((378, 334), rainy_forest, "sapin"),
+    "cat-caffe": ((704, 334), cat_caffe, "parquet"),
+    "morning-rain": ((378, 660), morning_rain, "papier"),
+}
+NUANCIER = (712, 668, 56)                       # x, y du premier carré uni, côté
+NUANCIER_CUBE = (712, 740, 32)                  # de même, pour les cases du cube
+
+
+def place_scene(morceau):
+    """Place de la scène d'un morceau dans l'image : x, y (depuis le haut), largeur, hauteur."""
+    return (*POCHETTES[morceau][0], COTE, COTE)
+
+
+def point_uni(morceau):
+    """Point de l'image (pixels) au milieu du carré uni d'un morceau."""
+    x, y, c = NUANCIER
+    return x + c * (list(POCHETTES).index(morceau) + 0.5), y + c / 2
+
+
+def point_cube(teinte):
+    """Point de l'image (pixels) au milieu du carré uni d'une couleur de CUBE."""
+    x, y, c = NUANCIER_CUBE
+    return x + c * (list(CUBE).index(teinte) + 0.5), y + c / 2
 
 
 # --- Rendu ------------------------------------------------------------------------------
@@ -321,6 +500,32 @@ def regler(scene, chemin):
     rendu.filepath = str(chemin)
 
 
+def alleger(chemin):
+    """Réécrit le PNG, plus léger : les aplats gardent leur couleur exacte, les pixels de
+    transition entre deux aplats sont arrondis à PAS_TRANSITION près, et les lignes sont
+    compressées sans filtre, ce qui convient mieux à des aplats."""
+    image = bpy.data.images.load(str(chemin))
+    l, h = image.size
+    rvba = np.empty(l * h * 4, dtype=np.float32)
+    image.pixels.foreach_get(rvba)
+    bpy.data.images.remove(image)
+    pixels = np.rint(rvba.reshape(h, l, 4)[::-1, :, :3] * 255).astype(np.int32)
+    code = pixels @ (65536, 256, 1)
+    aplats = [int(c.lstrip("#"), 16) for c in (*PALETTE.values(), *TEINTES.values(), *CUBE.values())]
+    arrondi = np.minimum(np.rint(pixels / PAS_TRANSITION) * PAS_TRANSITION, 255)
+    pixels = np.where(np.isin(code, aplats)[:, :, None], pixels, arrondi).astype(np.uint8)
+
+    def bloc(genre, donnees):
+        corps = genre + donnees
+        return struct.pack(">I", len(donnees)) + corps + struct.pack(">I", zlib.crc32(corps))
+
+    lignes_png = b"".join(b"\0" + ligne.tobytes() for ligne in pixels)
+    chemin.write_bytes(b"\x89PNG\r\n\x1a\n"
+                       + bloc(b"IHDR", struct.pack(">IIBBBBB", l, h, 8, 2, 0, 0, 0))
+                       + bloc(b"sRGB", b"\0")
+                       + bloc(b"IDAT", zlib.compress(lignes_png, 9)) + bloc(b"IEND", b""))
+
+
 def nettoyer():
     """Retire du .blend tout ce qui a servi au dessin."""
     scene = bpy.data.scenes.get(SCENE)
@@ -335,19 +540,29 @@ def nettoyer():
 
 
 def dessiner_affiches(chemin):
-    """Dessine et rend les deux affiches dans `chemin` (PNG)."""
+    """Dessine et rend l'affiche et les pochettes dans `chemin` (PNG)."""
+    if len(TEINTES) > 6:
+        raise RuntimeError(f"ERREUR : {len(TEINTES)} teintes propres (6 au plus, règle 39)")
     chemin = Path(chemin).resolve()
     chemin.parent.mkdir(parents=True, exist_ok=True)
     nettoyer()
     scene = bpy.data.scenes.new(SCENE)
-    # Fonds, étendus au-delà des affiches : aucune autre couleur ne déborde sur leur bord.
+    # Fond du pin, étendu au-delà de l'affiche : aucune autre couleur ne déborde sur son bord.
     fond = Feuille(scene, (0, 0, *IMAGE))
-    coupe = (PIN[0] + PIN[2] + MONTAGNE[0]) / 2
-    fond.rectangle(0, 0, coupe, IMAGE[1], "blanc_meuble")
-    fond.rectangle(coupe, 0, *IMAGE, "ecran")
+    fond.rectangle(0, 0, *IMAGE, "blanc_meuble")
     affiche_pin(Feuille(scene, PIN))
-    affiche_montagne(Feuille(scene, MONTAGNE))
+    x, y, c = NUANCIER
+    for k, (morceau, (_, dessin, unie)) in enumerate(POCHETTES.items()):
+        dessin(Feuille(scene, place_scene(morceau), DEBORD))
+        fond.rectangle(x + c * k, y, x + c * (k + 1), y + c, unie)
+    x, y, c = NUANCIER_CUBE
+    for k, teinte in enumerate(CUBE):
+        fond.rectangle(x + c * k, y, x + c * (k + 1), y + c, f"cube_{teinte}")
     regler(scene, chemin)
     bpy.ops.render.render(write_still=True, scene=SCENE)
     nettoyer()
-    print(f"Affiches : {chemin.name} ({IMAGE[0]} x {IMAGE[1]}, {chemin.stat().st_size} octets)")
+    alleger(chemin)
+    octets = chemin.stat().st_size
+    print(f"Affiches : {chemin.name} ({IMAGE[0]} x {IMAGE[1]}, {octets} octets)")
+    if octets > OCTETS_MAX:
+        raise RuntimeError(f"ERREUR : {octets} octets ({OCTETS_MAX} au plus, règle 39)")

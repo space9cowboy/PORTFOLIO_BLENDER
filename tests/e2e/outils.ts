@@ -34,6 +34,8 @@ export interface Studio {
   essaiBug(numero: number, rayonDisque: number, rayon: number): number;
   /** Avancement du fondu de la vapeur, de 0 (absente) à 1. */
   vapeur(): number;
+  /** Angle de chaque aiguille de l'horloge, en degrés à partir de midi. */
+  aiguilles(): Record<string, number>;
   compteur(): { attrapes: number; total: number };
   /** Images rendues par le site depuis le chargement. */
   images(): number;
@@ -203,20 +205,26 @@ export async function retirerWebgl(page: Page): Promise<void> {
 }
 
 /**
- * Attend deux secondes de suite sans une seule image, pendant une pause des bugs : la preuve
- * que plus rien d'autre ne bouge. Les bugs ont une pause commune de plus de 3 s avant 13 s.
+ * Attend deux secondes de suite, pendant une pause des bugs, sans autre image que celle de
+ * l'horloge à chaque seconde : la preuve que plus rien d'autre ne bouge. Les bugs ont une pause
+ * commune de plus de 3 s avant 13 s.
  */
-export async function attendrePauseSansImage(page: Page): Promise<void> {
+export async function attendrePause(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((finir) => {
         const s = window.__studio;
         let images = -1;
+        let seconde = -1;
         let debut = 0;
         const minuterie = setInterval(() => {
           const i = s?.images() ?? 0;
-          if (i !== images || s?.bugs().some((b) => b.marche)) {
-            images = i;
+          const angle = s?.aiguilles().secondes ?? 0;
+          // Une image de trop : ni l'horloge ni une pause ne l'expliquent.
+          const enTrop = i - images > (angle !== seconde ? 1 : 0);
+          images = i;
+          seconde = angle;
+          if (enTrop || s?.bugs().some((b) => b.marche)) {
             debut = performance.now();
           } else if (performance.now() - debut > 2000) {
             clearInterval(minuterie);
