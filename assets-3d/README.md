@@ -125,7 +125,7 @@ npx @gltf-transform/cli inspect assets-3d/export/a00.glb
 
 ## Assembler la pièce : room.glb
 
-`room.glb` réunit `a01.glb` à `a13.glb`, `a15.glb`, `a16.glb` et `a18.glb` (sans `a00.glb`, scène d'essai) en une seule scène, un seul tampon et un matériau par nom `mat_<clé>`. Les objets cliquables ou animés, les bugs et les points de caméra gardent leur nœud, leur hiérarchie, leurs extras et leur origine (règle 34). Le décor fixe est joint en un maillage par matériau, nommé `decor_<clé>` (règle 32, `outils/regroupement.mjs`). `TEXCOORD_0` est retiré, sauf pour les affiches et les pochettes (règle 39) ; `TEXCOORD_1` est rangé dans un atlas commun de 2048 × 2048 (règle 35, `outils/atlas.mjs`), décrit dans `export/bake/atlas.json`. Ni quantification, ni Meshopt. Le script affiche la densité de l'atlas, le poids et les appels de dessin, et s'arrête à 100 appels ou au-delà de 5 Mo. Le script s'arrête si deux matériaux du même nom diffèrent ou si deux nœuds ont le même nom. À relancer, depuis la racine du dépôt, dès qu'un de ces fichiers change :
+`room.glb` réunit `a01.glb` à `a13.glb`, `a15.glb`, `a16.glb` et `a18.glb` (sans `a00.glb`, scène d'essai) en une seule scène, un seul tampon et un matériau par nom `mat_<clé>`. Les objets cliquables ou animés, les bugs et les points de caméra gardent leur nœud, leur hiérarchie, leurs extras et leur origine (règle 34). Le décor fixe est joint en un maillage par matériau, nommé `decor_<clé>` (règle 32, `outils/regroupement.mjs`). `TEXCOORD_0` est retiré, sauf pour les affiches et les pochettes (règle 39) ; `TEXCOORD_1` est rangé dans un atlas commun de 2048 × 2048 (règle 35, `outils/atlas.mjs`), décrit dans `export/bake/atlas.json`. En dernier, `outils/compression.mjs` compresse la pièce avec `EXT_meshopt_compression` : les objets gardés restent identiques au bit près, le décor est réordonné et arrondi à 4 µm près (règle 44). Tout lecteur de `room.glb` doit donc enregistrer un décodeur Meshopt ; les `.glb` d'étape, que Blender lit pour le bake, ne sont pas compressés. Le script affiche la densité de l'atlas, le poids avant et après compression et les appels de dessin, et s'arrête au-delà de 105 appels ou de 5 Mo. Le script s'arrête si deux matériaux du même nom diffèrent ou si deux nœuds ont le même nom. À relancer, depuis la racine du dépôt, dès qu'un de ces fichiers change :
 
 ```bash
 npm run piece
@@ -135,7 +135,7 @@ Le test `tests/unitaires/assemblage.test.ts` échoue si `room.glb` ou `atlas.jso
 
 ## Éclairage précalculé
 
-À refaire dès que `room.glb` change, **dans cet ordre** :
+À refaire dès que la géométrie ou `atlas.json` change (pas pour la seule compression, règle 44), **dans cet ordre** :
 
 1. `npm run piece`, qui écrit `room.glb` et `atlas.json` ;
 2. le bake, qui lit `atlas.json` et dure environ 20 minutes sur le processeur.

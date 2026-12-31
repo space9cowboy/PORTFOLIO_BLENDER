@@ -2,6 +2,14 @@
 
 Une entrée par étape Axx, la plus récente en haut : date, étape, résumé, triangles par collection et budget, poids du `.glb`, écarts.
 
+## A19 · Compression de la pièce (2026-12-31)
+
+- **Résumé** : `npm run piece` finit par compresser `room.glb` avec `EXT_meshopt_compression` (`outils/compression.mjs`). Objets gardés identiques au bit près ; décor réordonné, positions à 4 µm près, normales à 0,75° près ; `TEXCOORD_1` à 0,008 texel près. Règles 10, 18 et 35 mises à jour, règle 44 ajoutée.
+- **Triangles, `.glb` d'étape et atlas** : inchangés.
+- **room.glb** : 1 456 132 octets (3 241 432 avant), empreinte `75622eae…`, identique sur deux lancements ; 82 nœuds, 62 616 triangles, 20 matériaux, 1 texture, **104 appels de dessin**.
+- **Bake** : aucun, cartes inchangées.
+- **Écarts** : extension d'écriture maison, celle de gltf-transform changeant les objets gardés. Détails dans [le rapport](../docs/rapports/A19.md).
+
 ## A18b · Ambiance de nuit (2026-12-30)
 
 - **Résumé** : le néon « LOÏC » est retiré. `a18_neon.py` devient `a18_ambiance.py` : enseigne « ON AIR » (`deco_enseigne`), liserés des niches (`deco_lisere_vinyles`), guirlande (`deco_guirlande`), Rubik's Cube (`deco_cube`), horloge murale (`deco_horloge_murale`) et ses trois aiguilles animées. La bande du haut des murs passe en `lisere`, éteinte la nuit. Clés de palette `lisere` (#FFB45C) et `jaune` (#F2B705) ajoutées, `neon` devient rouge (#FF2A38). Règles 2, 8, 18, 32, 34, 35, 37 et 39 mises à jour, règle 41 réécrite, règle 43 ajoutée.

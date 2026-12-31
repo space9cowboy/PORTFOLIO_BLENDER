@@ -1,4 +1,5 @@
 import type { Object3D } from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /**
@@ -29,6 +30,7 @@ export async function chargerPiece(
     octets.set(m, decalage);
     decalage += m.byteLength;
   }
-  const gltf = await new GLTFLoader().parseAsync(octets.buffer, '');
+  const chargeur = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await chargeur.parseAsync(octets.buffer, '');
   return gltf.scene;
 }

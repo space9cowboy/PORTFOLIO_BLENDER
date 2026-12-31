@@ -36,7 +36,7 @@ npx playwright install chromium
 | `npm run format:check` | Prettier, sans rien modifier (`npm run format` corrige) |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run e2e` | Tests de bout en bout (Playwright, Chromium), en 1440 × 900 et en 390 × 844 tactile ; construit et sert le site lui-même |
-| `npm run piece` | Assemble `assets-3d/export/room.glb` et l'atlas de la carte de lumière à partir de `a01.glb` à `a13.glb`, de `a15.glb`, de `a16.glb` et de `a18.glb` ; à faire suivre du bake ([assets-3d/README.md](assets-3d/README.md)) |
+| `npm run piece` | Assemble `assets-3d/export/room.glb` et l'atlas de la carte de lumière à partir de `a01.glb` à `a13.glb`, de `a15.glb`, de `a16.glb` et de `a18.glb`, puis compresse `room.glb` avec Meshopt ; à faire suivre du bake si la géométrie ou l'atlas change ([assets-3d/README.md](assets-3d/README.md)) |
 
 Pour ouvrir le site depuis un téléphone sur le même réseau Wi-Fi :
 
@@ -100,7 +100,7 @@ Les cinq morceaux sont de TAD, sous licence [CC0](https://creativecommons.org/pu
   - `interface/` : en-tête, panneau et son contenu, lecteur de musique, onglets, chargement, image de repli, étiquette, compteur de bugs ;
   - `images/` : image de repli sans WebGL ;
 - `public/` : fichiers servis tels quels, les deux CV (`cv/`) et l'image de partage ;
-- `outils/` : assemblage de `room.glb` (`assembler-piece.mjs`), atlas (`atlas.mjs`) et regroupement du décor (`regroupement.mjs`) ;
+- `outils/` : assemblage de `room.glb` (`assembler-piece.mjs`), atlas (`atlas.mjs`), regroupement du décor (`regroupement.mjs`) et compression (`compression.mjs`) ;
 - `tests/unitaires/` (Vitest) et `tests/e2e/` (Playwright) ;
 - `.github/workflows/ci.yml` : intégration continue ;
 - `docs/` : conventions, journal, écarts au modèle et rapports d'étape ;

@@ -4,13 +4,16 @@
 // Les objets cliquables ou animés et les points de caméra gardent leurs nœuds, leur
 // hiérarchie, leurs extras et leurs transformations. Le décor fixe est regroupé en un
 // maillage par matériau, après la mise en atlas de la carte de lumière (TEXCOORD_1).
+// En dernier, la pièce est compressée avec Meshopt (compression.mjs, règle 44).
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, PropertyType } from '@gltf-transform/core';
+import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { mergeDocuments, prune } from '@gltf-transform/functions';
 import { creerAtlas, densites, ecrireAtlas } from './atlas.mjs';
+import { compresser, REGLAGES } from './compression.mjs';
 import { estGarde, regrouperDecor } from './regroupement.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,8 +49,12 @@ function compter(doc) {
   };
 }
 
-/** Assemble les sources : document glTF de la pièce, atlas et mesures. */
-export async function assembler(io = new NodeIO()) {
+/**
+ * Assemble les sources : document glTF de la pièce, atlas et mesures.
+ * @param {NodeIO} io
+ * @param {typeof REGLAGES | null} reglages Compression faite à l'écriture ; null : aucune.
+ */
+export async function assembler(io = new NodeIO(), reglages = REGLAGES) {
   const piece = await io.read(join(dossier, SOURCES[0]));
   for (const nom of SOURCES.slice(1)) {
     mergeDocuments(piece, await io.read(join(dossier, nom)));
@@ -124,11 +131,14 @@ export async function assembler(io = new NodeIO()) {
       keepAttributes: true,
     }),
   );
+  if (reglages) await compresser(piece, reglages);
   return { piece, atlas, avant, apres: compter(piece), densite, regroupes };
 }
 
 async function principal() {
-  const io = new NodeIO();
+  const io = new NodeIO().registerExtensions([EXTMeshoptCompression]);
+  const brute = await assembler(io, null);
+  const octetsBruts = (await io.writeBinary(brute.piece)).byteLength;
   const { piece, atlas, avant, apres, densite, regroupes } = await assembler(io);
   const octets = await io.writeBinary(piece);
   const cible = join(dossier, 'room.glb');
@@ -166,6 +176,7 @@ async function principal() {
     `appels de dessin : ${gardees} primitives cliquables ou animées + ${appels - gardees} matériaux du décor = ${appels} (${APPELS_MAX} au plus)`,
   );
   const empreinte = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
+  console.log(`compression : ${octetsBruts} octets avant, ${octets.byteLength} après (règle 44)`);
   console.log(`room.glb : ${octets.byteLength} octets, empreinte ${empreinte(cible)}`);
   console.log(`atlas.json : empreinte ${empreinte(cibleAtlas)}`);
   if (appels > APPELS_MAX) arreter(`${appels} appels de dessin (règle 18)`);
